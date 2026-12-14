@@ -1,0 +1,4 @@
+# Only for building the dataset from the faculty's Excel workbooks (src/phase1_build_dataset.py)
+-r requirements.txt
+openpyxl>=3.1
+xlrd>=2.0

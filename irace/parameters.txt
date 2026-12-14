@@ -1,0 +1,9 @@
+# irace parameter space: weights of the five 'ops' operators (normalised in uctp/opmix.py) and the number of
+# options op_cheaper samples. The same space as the operator mixes the LLM wrote in the 'ops' runs.
+# Three decimals in the bounds: irace 4 takes the precision of a real parameter from its bounds.
+kempe     "--kempe "     r (0.000, 1.000)
+cheaper   "--cheaper "   r (0.000, 1.000)
+relocate  "--relocate "  r (0.000, 1.000)
+room      "--room "      r (0.000, 1.000)
+swap      "--swap "      r (0.000, 1.000)
+k         "--k "         i (2, 30)

@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code or dataset, please cite it as below."
+title: "uctp-llm: LLM-designed heuristics for real university course timetabling"
+type: software
+authors:
+  - family-names: Sriwanna
+    given-names: Kittakorn
+    orcid: "https://orcid.org/0000-0001-5144-5972"
+    email: kittakorn.sri@gmail.com
+    affiliation: "Computer Engineering, Faculty of Digital Technology, Chiang Rai Rajabhat University"
+repository-code: "https://github.com/kittakorn-sri/uctp-llm"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-11"
+keywords:
+  - university course timetabling
+  - large language models
+  - automated heuristic design
+  - simulated annealing
+  - metaheuristics
+# After the Zenodo deposit, add:
+# identifiers:
+#   - type: doi
+#     value: "10.5281/zenodo.XXXXXXX"
+#     description: "UCTP-CRRU dataset v1"
+# and, once the paper is accepted, a preferred-citation block.

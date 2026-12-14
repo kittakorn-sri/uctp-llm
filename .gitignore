@@ -1,0 +1,17 @@
+# Raw, identifying and full local data never go to GitHub. Public data: dataset/ (scripts/make_release.py).
+data/
+release/
+
+# outputs and logs
+results/
+results_smoke/
+logs/
+
+# zipped code deliveries and environments
+*.zip
+.venv/
+venv/
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

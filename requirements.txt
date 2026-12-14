@@ -1,0 +1,6 @@
+# Running the solvers, the checker, the LLM loop and the evaluation
+pandas>=2.0
+numpy>=1.26
+ortools>=9.10
+matplotlib>=3.8      # figures only (src/time_to_quality.py)
+# Exact versions used for the paper: requirements-lock.txt
