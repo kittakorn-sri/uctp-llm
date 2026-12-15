@@ -123,6 +123,8 @@ heuristics() {
            $RES/llm4ad/{reevo,hillclimb,mcts}_s0/best.py $RES/irace/irace_s{0,1,2}/best.py; do
     if [ -f "$f" ]; then echo "$f"; else echo "missing (not tested): $f" >&2; fi
   done
+  # designs of an earlier LLM4AD run with the model's thinking mode on, kept as a side comparison
+  for f in $RES/llm4ad_think/*/best.py; do [ -f "$f" ] && echo "$f"; done
 }
 
 test_batch() {  # test_batch TAG SECONDS SEEDS TERMSET

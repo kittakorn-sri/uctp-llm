@@ -145,6 +145,7 @@ def main():
     ap.add_argument("--backend", default="ollama", choices=["ollama", "dummy"])
     ap.add_argument("--model", default=C.LLM_MAIN)
     ap.add_argument("--temperature", type=float, default=0.8)
+    ap.add_argument("--think", action="store_true", help="let a thinking model think (off, as in evolve.py)")
     ap.add_argument("--samples", type=int, default=100, help="programs the method may generate")
     ap.add_argument("--n-seeds", type=int, default=2)
     ap.add_argument("--val-seeds", type=int, default=8)
@@ -175,6 +176,13 @@ def main():
     else:
         from llm4ad.tools.llm.ollama_http import OllamaHTTP
         inner = OllamaHTTP(a.model, temperature=a.temperature, seed=a.seed, timeout=900)
+        send = inner._json                       # LLM4AD's client sends no "think" field, so a model with a
+                                                 # thinking mode (qwen3.8) would think by default; send the
+        def _json(path, payload=None):           # same setting as scripts/evolve.py (llm_client.LLM.think)
+            if payload is not None and path == "/api/chat":
+                payload = dict(payload, think=a.think)
+            return send(path, payload)
+        inner._json = _json
     llm = CountingLLM(inner, seed=a.seed)
     minfo = model_info(a.model) if a.backend == "ollama" else dict(model=a.model, backend=a.backend)
     task = api_doc(("move",)) + (
