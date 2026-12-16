@@ -1,6 +1,7 @@
 """Phase 1: turn the faculty's raw timetable workbooks into one standard, anonymised dataset.
 
-Input : data/raw/ปีการศึกษา 25xx/T1-xx|T2-xx/<workbook>.xlsx|.xls   (terms 2559-2569)
+Input : data/raw/ปีการศึกษา 25xx/T1-xx|T2-xx/<workbook>.xlsx|.xls   (Thai labels, academic years 2559-2569 B.E.)
+        Output terms are Gregorian: folder T1-69 -> term 2026-1; days are Mon..Sun; cohorts are Gregorian.
 Output: data/processed/*.csv         instructor names replaced by codes (I001, I002, ...)
         data/private/instructor_map.csv   code <-> name key (keep private)
         results/dataset/quality_report.md  what was read and what was skipped, per term
@@ -28,10 +29,7 @@ CREDIT_RE = re.compile(r"^\s*(\d+)\s*\(\s*(\d+)\s*-\s*(\d+)\s*-\s*(\d+)\s*\)")
 
 
 # ----------------------------------------------------------------- helpers
-def term_key(term: str) -> tuple[int, int]:
-    """'T2-63' -> (2563, 2) for chronological sorting."""
-    t, yy = term.split("-")
-    return 2500 + int(yy), int(t[1])
+term_key = C.term_key   # '2024-2' -> (2024, 2); raw folders 'T2-67' are renamed with C.ce_term on reading
 
 
 def clean(v) -> str:
@@ -113,7 +111,7 @@ def parse_program(raw: str, cohort_raw: str):
     """Programme cell -> (program code, transfer flag, group no., cohort year)."""
     s = clean(raw)
     m = re.match(r"^(25\d\d)\s*-\s*(.*)$", s)        # e.g. '2564-กราฟิกดีไซน์ ...'
-    cohort = int(m.group(1)) if m else None
+    cohort = int(m.group(1)) - C.BE_OFFSET if m else None   # B.E. cohort year -> Gregorian
     if m:
         s = m.group(2)
     code = next((c for pat, c in C.PROGRAM_MAP if re.search(pat, s)), "EXT" if s else "")
@@ -122,7 +120,7 @@ def parse_program(raw: str, cohort_raw: str):
     group_no = int(g.group(1)) if g else 1
     if cohort is None:
         c = re.search(r"25\d\d", clean(cohort_raw))
-        cohort = int(c.group(0)) if c else None
+        cohort = int(c.group(0)) - C.BE_OFFSET if c else None
     return code, transfer, group_no, cohort
 
 
@@ -177,7 +175,7 @@ def discover_terms(raw_dir: Path) -> dict[str, Path]:
         cand.sort(key=lambda f: (("รวม" not in f.name), f.name))        # prefer the combined ("รวม") workbook
         if len(cand) > 1:
             print(f"[warn] {d.name}: several workbooks, using {cand[0].name}")
-        files[d.name] = cand[0]
+        files[C.ce_term(d.name)] = cand[0]   # 'T1-69' -> '2026-1'
     return dict(sorted(files.items(), key=lambda kv: term_key(kv[0])))
 
 
@@ -271,8 +269,8 @@ def read_workload(term: str, path: Path):
         if not clean(r[0]).isdigit():
             continue
         full = clean(r[1])
-        rank = ("ศ." if re.match(r"^ศ\.", full) else "รศ." if full.startswith("รศ")
-                else "ผศ." if full.startswith("ผศ") else "อ.")
+        rank = C.RANK_EN["ศ." if re.match(r"^ศ\.", full) else "รศ." if full.startswith("รศ")
+                         else "ผศ." if full.startswith("ผศ") else "อ."]
         key = re.sub(r"^(ดร\.)\s*", "", re.sub(C.TITLE_PATTERN, "", full)).split()
         if not key:
             continue
@@ -396,13 +394,14 @@ def main():
                         unparsed.append(dict(term=term, sec_id=sid, excel_row=r["excel_row"], value=r[tc]))
                         continue
                     day, p1, p2 = s
+                    day = C.THAI_DAY[day]                      # Thai letter -> Mon..Sun
                     key = (day, p1, p2, room_norm(r[rc]))
                     if key in seen_meet:
                         continue
                     seen_meet.add(key)
                     meetings.append(dict(term=term, sec_id=sid, meeting_no=k, day=day, p_start=p1, p_end=p2,
-                                         n_periods=p2 - p1 + 1, weekend=day in ("ส", "อา"),
-                                         room=key[3], room_raw=clean(r[rc]),
+                                         n_periods=p2 - p1 + 1, weekend=day in C.WEEKEND,
+                                         room=C.room_en(key[3]), room_raw=clean(r[rc]),
                                          period_minutes=C.period_minutes(term)))
 
     ge_rows = []

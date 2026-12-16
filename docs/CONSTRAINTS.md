@@ -1,7 +1,7 @@
 # Problem definition: constraints and objective
 
 Each term is one instance. Every **event** (one weekly teaching block of a section, or of sections taught
-together) gets a weekday, a start period and a room. Periods are numbered 1-13 (60 min from 2569, 08:30-21:30).
+together) gets a weekday, a start period and a room. Periods are numbered 1-13 (60 min from 2026-1, 08:30-21:30).
 
 **Objective** (lower is better), used by every solver and every comparison:
 

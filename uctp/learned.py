@@ -43,9 +43,7 @@ class Learned:
         return P, B
 
 
-def term_key(term: str):
-    t, yy = term.split("-")
-    return 2500 + int(yy), int(t[1])
+term_key = C.term_key
 
 
 def learn(term: str, meetings: pd.DataFrame, sections: pd.DataFrame, teach: pd.DataFrame) -> Learned:

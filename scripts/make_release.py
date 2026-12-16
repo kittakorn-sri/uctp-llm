@@ -7,7 +7,8 @@ What it does
   1. Reads data/processed/*.csv and data/reference/rooms.csv.
   2. Keeps only the columns the solvers and the checker need, and drops columns that describe people
      beyond their code (academic rank, official teaching hours) or that echo raw workbook text
-     (file and sheet names, raw room strings, Excel row numbers).
+     (file and sheet names, raw room strings, Excel row numbers), and the Thai course titles: the release
+     is in English only (courses are identified by their codes).
   3. Checks the result: instructor ids look like I###, no column holds personal titles, and, if
      data/private/instructor_map.csv exists on this machine, that no instructor name key appears in any
      cell. Hits are reported by file, column and instructor code only; names are never printed.
@@ -32,14 +33,14 @@ import config as C  # noqa: E402
 
 # file -> columns kept (in this order)
 KEEP = {
-    "sections": ["term", "sec_id", "code", "sec", "title", "credit_str", "credits", "lecture_h", "lab_h",
+    "sections": ["term", "sec_id", "code", "sec", "credit_str", "credits", "lecture_h", "lab_h",
                  "periods_per_week", "max_students", "n_instructors", "external_lecturer", "instructors"],
     "section_groups": ["term", "sec_id", "group_id", "program", "transfer", "cohort", "year_level",
                        "group_no", "max_students"],
     "section_instructors": ["term", "sec_id", "instr_id", "share"],
     "meetings": ["term", "sec_id", "meeting_no", "day", "p_start", "p_end", "n_periods", "weekend", "room",
                  "period_minutes"],
-    "ge_sections": ["term", "code", "sec", "title", "cohort_only", "n_students", "instructors",
+    "ge_sections": ["term", "code", "sec", "cohort_only", "n_students", "instructors",
                     "external_lecturer"],
     "instructor_terms": ["term", "instr_id", "role"],
     "instructors": ["instr_id", "first_term", "last_term", "n_terms"],
@@ -52,6 +53,8 @@ ID_COLS = {"instr_id"}
 LIST_ID_COLS = {("sections", "instructors"), ("ge_sections", "instructors")}   # ';'-separated codes
 TITLE_RE = re.compile(r"(?:ผู้ช่วยศาสตราจารย์|รองศาสตราจารย์|ผศ\.|รศ\.|ดร\.|อาจารย์|นางสาว|นาย|Dr\.|Mr\.|Mrs\.|Ms\.)")
 ID_RE = re.compile(r"^I\d{3}$")
+THAI_RE = re.compile("[\u0E00-\u0E7F]")
+TERM_RE = re.compile(r"^\d{4}-[12]$")
 
 
 def sha256(p: Path) -> str:
@@ -75,6 +78,13 @@ def check(tables: dict[str, pd.DataFrame]) -> list[str]:
                 bad = parts[~parts.str.match(ID_RE)]
                 if len(bad):
                     problems.append(f"{name}.{c}: {len(bad)} entries are not I### codes")
+            thai = sum(1 for x in s if THAI_RE.search(x))
+            if thai:
+                problems.append(f"{name}.{c}: {thai} cells contain Thai text (the release must be English)")
+            if c in ("term", "first_term", "last_term"):
+                bad = [x for x in s if not TERM_RE.match(x)]
+                if bad:
+                    problems.append(f"{name}.{c}: {len(bad)} values are not Gregorian term labels (e.g. 2026-1)")
             hits = s[s.str.contains(TITLE_RE)]
             if len(hits):
                 problems.append(f"{name}.{c}: {len(hits)} cells contain a personal title")

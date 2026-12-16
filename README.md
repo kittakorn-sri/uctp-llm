@@ -10,7 +10,7 @@ and CP-SAT lower bounds. The data are 22 terms of real timetables from the Facul
 Chiang Rai Rajabhat University, Thailand.
 
 - **Problem**: hard and soft constraints in [`docs/CONSTRAINTS.md`](docs/CONSTRAINTS.md).
-- **Dataset**: `dataset/`, 22 terms (2559-2569 B.E.), instructor codes only; see [`docs/DATA.md`](docs/DATA.md).
+- **Dataset**: `dataset/`, 22 terms (academic years 2016-2026; labels such as 2026-1), instructor codes only; see [`docs/DATA.md`](docs/DATA.md).
 - **Hand-designed heuristics**: `heuristics/`, plain Python files; they run without an LLM or a GPU.
   The heuristics designed by the LLMs are written to `results/` by the experiments.
 
@@ -30,7 +30,7 @@ The exact versions used for the paper are in `requirements-lock.txt`.
 ## Quick start (about 1 minute, CPU only)
 
 ```bash
-python scripts/quickstart.py                                  # baseline SA on T1-69, 2 seeds x 10 s
+python scripts/quickstart.py                                  # baseline SA on 2026-1, 2 seeds x 10 s
 python scripts/quickstart.py --files heuristics/baselines/kempe_sa.py
 ```
 
@@ -65,8 +65,8 @@ uctp-llm/
 
 ## Experiments
 
-The protocol is set in one place, `uctp/config.py`: training terms T1-65 ... T2-68, validation T1-63 ...
-T2-64, test T1-69 and T2-69, older test terms T1-60 ... T2-62 (the scripts refuse overlapping sets), 20 CPU
+The protocol is set in one place, `uctp/config.py`: training terms 2022-1 ... 2025-2, validation 2020-1 ...
+2021-2, test 2026-1 and 2026-2, older test terms 2017-1 ... 2019-2 (the scripts refuse overlapping sets), 20 CPU
 seconds per run during design, and the test seeds. Every budget is CPU time, construction included.
 
 All experiments of the paper, in order (about two days on a 48-core machine with one GPU):

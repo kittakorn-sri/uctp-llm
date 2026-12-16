@@ -1,7 +1,7 @@
 """Phase 3 baseline: solve each term with CP-SAT and compare with the real timetable.
 
     cd ~/work/uctp-llm
-    nohup python scripts/run_cpsat.py --terms T1-69 T2-69 --time 300 > logs/cpsat.log 2>&1 &
+    nohup python scripts/run_cpsat.py --terms 2026-1 2026-2 --time 300 > logs/cpsat.log 2>&1 &
     nohup python scripts/run_cpsat.py --all --time 300 > logs/cpsat.log 2>&1 &     # 22 terms
 
 Outputs: results/cpsat/<term>.csv (timetable found), results/cpsat/summary.csv
@@ -28,7 +28,7 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--terms", nargs="*", default=["T1-69"])
+    ap.add_argument("--terms", nargs="*", default=["2026-1"])
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--time", type=float, default=C.CPSAT_TIME_LIMIT_S)
     ap.add_argument("--workers", type=int, default=C.CPSAT_WORKERS)

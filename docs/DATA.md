@@ -1,8 +1,8 @@
 # UCTP-CRRU: multi-year course timetables of a Thai faculty (coded)
 
 Real course timetables of the Faculty of Digital Technology, Chiang Rai Rajabhat University, Thailand,
-for 22 regular terms (first and second semester of academic years 2559–2569 in the Buddhist era,
-i.e. 2016–2027 in the Common Era). The data were built from the faculty's timetable workbooks and are
+for 22 regular terms (first and second semester of the academic years 2016–2026; a Thai academic
+year starts in June, so the last term, 2026-2, ends in March 2027). The data were built from the faculty's timetable workbooks and are
 released with the faculty's permission.
 
 Each term is one instance of a university course timetabling problem: place the weekly meetings of
@@ -31,30 +31,34 @@ SHA256SUMS   checksums
 
 ## Keys and conventions
 
-- `term`: `T1-59` = first semester of academic year 2559; `T2-59` = second semester.
-- `sec_id`: `<term>:<course code>:<section>`, e.g. `T1-69:CPE2210:AA`. Unique across the dataset.
-- `day`: Thai weekday letter as used in the timetable: `จ` Mon, `อ` Tue, `พ` Wed, `ฤ` Thu, `ศ` Fri,
-  `ส` Sat, `อา` Sun. Weekend meetings (5 rows) are flagged in `weekend` and are outside the problem.
-- Periods: numbered 1–13 as in the timetable. Periods are 50 minutes up to 2568 and 60 minutes from
-  2569 (`period_minutes`); in 2569 period 1 starts at 08:30. A meeting covers `p_start`…`p_end`
+- `term`: `2026-1` = first semester of the academic year that starts in June 2026; `2026-2` = second
+  semester. (The faculty's own labels use the Thai Buddhist-era year: 2026-1 is "T1-69", year 2569.)
+- `sec_id`: `<term>:<course code>:<section>`, e.g. `2026-1:CPE2210:AA`. Unique across the dataset.
+- `day`: `Mon` … `Fri`, `Sat`, `Sun`. Weekend meetings (5 rows) are flagged in `weekend` and are outside
+  the problem.
+- Periods: numbered 1–13 as in the timetable. Periods are 50 minutes up to 2025-2 and 60 minutes from
+  2026-1 (`period_minutes`); from 2026-1 period 1 starts at 08:30. A meeting covers `p_start`…`p_end`
   inclusive.
 - `program`: CPE computer engineering, CPE-NET computer engineering (network track), CS computer
   science, IT information technology, BC business computer, DTB digital technology for business, GD
   graphic design, DMT digital media technology, MAD media arts and design, AI artificial intelligence,
   EXT students of another faculty. Renamed curricula are mapped to one code.
-- `cohort`: entry year (Buddhist era). `transfer`: transfer-programme group.
-- Course titles are in Thai, as in the source.
+- `cohort`: entry year (Gregorian). `transfer`: transfer-programme group.
+- `room`: room numbers of building 49 as in the timetable (e.g. `4901`); the few rooms elsewhere on
+  campus are given generic English names (`Bldg 101`, `Lecture room`, `Meeting room`, ...).
+- All values are in English. Course titles (Thai in the source) are not included; courses are
+  identified by their codes.
 - Empty cell = not given in the source.
 
 ## Tables (`processed/`)
 
 | file | one row per | columns |
 |---|---|---|
-| `sections.csv` | section | term, sec_id, code, sec, title, credit_str (e.g. `3(2-2-5)`), credits, lecture_h, lab_h (hours per week), periods_per_week, max_students, n_instructors, external_lecturer (taught by a guest lecturer or another faculty), instructors (`;`-separated codes) |
-| `section_groups.csv` | section × student group | term, sec_id, group_id (`<program>-<cohort>-<group_no>`), program, transfer, cohort, year_level, group_no, max_students |
+| `sections.csv` | section | term, sec_id, code, sec, credit_str (e.g. `3(2-2-5)`), credits, lecture_h, lab_h (hours per week), periods_per_week, max_students, n_instructors, external_lecturer (taught by a guest lecturer or another faculty), instructors (`;`-separated codes) |
+| `section_groups.csv` | section × student group | term, sec_id, group_id (`<program>-<cohort>-<group_no>`, e.g. `CPE-2023-1`), program, transfer, cohort, year_level, group_no, max_students |
 | `section_instructors.csv` | section × instructor | term, sec_id, instr_id, share (equal split among the section's instructors) |
 | `meetings.csv` | timetabled weekly meeting (the real timetable) | term, sec_id, meeting_no, day, p_start, p_end, n_periods, weekend, room, period_minutes |
-| `ge_sections.csv` | general-education section taught by faculty instructors (no time slot in the faculty timetable) | term, code, sec, title, cohort_only, n_students, instructors, external_lecturer |
+| `ge_sections.csv` | general-education section taught by faculty instructors (no time slot in the faculty timetable) | term, code, sec, cohort_only, n_students, instructors, external_lecturer |
 | `instructor_terms.csv` | instructor × term | term, instr_id, role: `top_admin` (dean, vice-president, director), `associate_admin` (associate dean, deputy director), `program_chair`, `lecturer` |
 | `instructors.csv` | instructor | instr_id, first_term, last_term, n_terms |
 | `rooms_observed.csv` | room string seen in the timetables | room, n_meetings, first_term, last_term |

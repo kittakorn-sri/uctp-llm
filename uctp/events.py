@@ -74,7 +74,7 @@ def build_events(inst, capmax: dict = None) -> list[Event]:
     for k, g in u.groupby("unit", sort=True):
         r0 = g.iloc[0]
         sids = sorted(set(g.sec_id))
-        # missing max_students (8 sections of T2-67) count as 0: no seat penalty for unknown sizes
+        # missing max_students (8 sections of 2024-2) count as 0: no seat penalty for unknown sizes
         n = float(sum(v for v in (secs.max_students.get(s, 0) for s in sids) if pd.notna(v)))
         room = str(r0.room or "")
         locked = room not in faculty_rooms

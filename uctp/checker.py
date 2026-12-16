@@ -3,7 +3,7 @@
 One function, `evaluate(inst, assign)`, scores any timetable in the same way, whether it was made by a
 person (the real timetables) or by a solver. Constraint codes follow the problem-definition Doc.
 
-    inst   = load_term("T1-69")            # data for one term (instance.py)
+    inst   = load_term("2026-1")            # data for one term (instance.py)
     assign = inst.meetings                 # real timetable, or a solver's output with the same columns:
                                            #   sec_id, day, p_start, p_end, room
     res    = evaluate(inst, assign)

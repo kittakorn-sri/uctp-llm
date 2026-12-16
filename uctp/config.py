@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Raw timetable files: copy the faculty's timetable folder ("ตารางสอน") here so that files sit in
 #   data/raw/ปีการศึกษา 25xx/T1-xx/*.xlsx  (or .xls)    ("ปีการศึกษา" = academic year, Buddhist era)
+# The raw folders keep the faculty's Thai labels (T1-69 = term 1 of academic year 2569 B.E.); every file the code
+# writes uses Gregorian labels: "2026-1" = term 1 of the academic year that starts in June 2026 (ce_term below).
 RAW_DIR = Path(os.environ.get("UCTP_RAW_DIR", ROOT / "data" / "raw"))
 PRIVATE_DIR = ROOT / "data" / "private"      # name <-> code map; never commit, never send to an LLM
 # Coded dataset (instructor codes only). On the faculty machine this is data/processed (built by Phase 1).
@@ -28,14 +30,51 @@ LOG_DIR = ROOT / "logs"
 
 # Scope of the problem (see the problem-definition Doc)
 TERMS_INCLUDED = ("T1", "T2")          # T3 (summer) is out of scope
-WEEKDAYS = ["จ", "อ", "พ", "ฤ", "ศ"]   # Mon, Tue, Wed, Thu, Fri; Sat/Sun meetings are flagged and dropped
-N_PERIODS = 13                          # periods per day from 2569 (08:30-21:30)
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]   # Sat/Sun meetings are flagged and dropped
+WEEKEND = ["Sat", "Sun"]
+# Thai weekday letters in the raw timetables -> English day names (used only when reading the raw files)
+THAI_DAY = {"จ": "Mon", "อ": "Tue", "พ": "Wed", "ฤ": "Thu", "ศ": "Fri", "ส": "Sat", "อา": "Sun"}
+BE_OFFSET = 543                         # Buddhist era year - 543 = Gregorian year
+N_PERIODS = 13                          # periods per day from 2026 (08:30-21:30)
+
+
+def ce_term(thai_label: str) -> str:
+    """Raw folder label -> term label used everywhere: 'T1-69' -> '2026-1' (2569 B.E. = 2026)."""
+    t, yy = thai_label.split("-")
+    return f"{2500 + int(yy) - BE_OFFSET}-{int(t[1])}"
+
+
+# Rooms outside building 49 are written in Thai in the timetables; English names for the dataset.
+# A meeting room named after a person becomes just "Meeting room" (no names in the data).
+def room_en(room: str) -> str:
+    import re
+    s = room.strip()
+    if not re.search("[\u0E00-\u0E7F]", s):
+        return s
+    if s.startswith("ห้องประชุม"):                     # meeting room
+        return "Meeting room"
+    m = re.fullmatch(r"บรรยาย\s*ตึก\s*(\S+)", s)      # lecture room, building N
+    if m:
+        return f"Lecture room, Bldg {m.group(1)}"
+    m = re.fullmatch(r"ตึก\s*(\S+)", s)                # building N
+    if m:
+        return f"Bldg {m.group(1)}"
+    words = {"บรรยาย": "Lecture room", "นนทรี": "Nonsi room"}
+    return words.get(s, "Other room")
+
+
+RANK_EN = {"ศ.": "Prof.", "รศ.": "Assoc. Prof.", "ผศ.": "Asst. Prof.", "อ.": "Lecturer"}
+
+
+def term_key(term: str) -> tuple[int, int]:
+    """'2026-1' -> (2026, 1), for chronological sorting."""
+    y, t = term.split("-")
+    return int(y), int(t)
 
 
 def period_minutes(term: str) -> int:
-    """Length of one period: 50 min up to academic year 2568, 60 min from 2569."""
-    year = 2500 + int(term.split("-")[1])
-    return 60 if year >= 2569 else 50
+    """Length of one period: 50 min up to academic year 2025, 60 min from 2026."""
+    return 60 if term_key(term)[0] >= 2026 else 50
 
 
 # Sheets in the combined workbook that are NOT the main bachelor timetable: GE courses, weekend
@@ -90,15 +129,15 @@ PROGRAM_MAP = [
 
 # ---------------------------------------------------------------- Phase 2: constraint checker
 REFERENCE_DIR = PROCESSED_DIR.parent / "reference"   # data/reference, dataset/reference or <release>/reference
-ROOMS_FILE = REFERENCE_DIR / "rooms.csv"     # 18 rooms of building 49 with seats (2569 room-booking file)
+ROOMS_FILE = REFERENCE_DIR / "rooms.csv"     # 18 rooms of building 49 with seats (2026 room-booking file)
 
-CLOSED_SLOTS = {("พ", p) for p in range(8, 13)}   # H6: Wednesday ("พ") periods 8-12 (activity time)
+CLOSED_SLOTS = {("Wed", p) for p in range(8, 13)}   # H6: Wednesday periods 8-12 (activity time)
 MAX_PERIODS_PER_DAY = 11                           # H12: instructors and student groups
 SOFT_DAY_LIMIT = 8                                 # S5/S8: periods above this per day are squared
 CONSECUTIVE_LIMIT = 4                              # S12
 FREE_DAY_LOAD_LIMIT = 32                           # S13 applies only if weekly load <= this
-LUNCH_PERIOD = 5                                   # S11 (12:30-13:30 from 2569)
-EVENING_PERIODS = range(10, 14)                    # S14 (17:30-21:30 from 2569)
+LUNCH_PERIOD = 5                                   # S11 (12:30-13:30 from 2026)
+EVENING_PERIODS = range(10, 14)                    # S14 (17:30-21:30 from 2026)
 
 # S10: gaps for general-education (GE) sections, taught as one 3-period block
 GE_BLOCK = 3
@@ -137,15 +176,15 @@ SOFT_WEIGHTS.update({
 })
 # S16: a section with lecture and lab hours whose sessions use a Lecture room and a LAB room should have the
 # lecture first (earlier day, or the same day at an earlier period). In the real timetables 84% of such
-# sections did (232 of 277; all of them from 2567 on). Sessions in rooms of the same type, or outside
+# sections did (232 of 277; all of them from 2024 on). Sessions in rooms of the same type, or outside
 # building 49, are not affected.
 
 # ---------------------------------------------------------------- experiment protocol (one place for every script)
-# Terms are written as in runner.parse_terms ("T1-65..T2-68" = every term from T1-65 to T2-68).
-TRAIN_TERMS = ["T1-65..T2-68"]          # fitness during design (LLM evolution, LLM4AD, irace, Kempe tuning)
-VAL_TERMS = ["T1-63..T2-64"]            # choice of the final heuristic of each design run
-TEST_TERMS = ["T1-69", "T2-69"]         # main test (never seen during design)
-OLD_TEST_TERMS = ["T1-60..T2-62"]       # second test on older terms (never seen during design)
+# Terms are written as in parse_terms ("2022-1..2025-2" = every term from 2022-1 to 2025-2).
+TRAIN_TERMS = ["2022-1..2025-2"]        # fitness during design (LLM evolution, LLM4AD, irace, Kempe tuning)
+VAL_TERMS = ["2020-1..2021-2"]          # choice of the final heuristic of each design run
+TEST_TERMS = ["2026-1", "2026-2"]       # main test (never seen during design)
+OLD_TEST_TERMS = ["2017-1..2019-2"]     # second test on older terms (never seen during design)
 BUDGET_SECONDS = 20.0                   # CPU seconds per run during design (fitness and validation)
 P_KEMPE = 0.3                           # Kempe-chain probability of the Kempe SA baseline (scripts/tune_kempe.py)
 SEEDS = dict(                           # seed ranges (runner.parse_seeds); design seeds are set by each script
@@ -170,13 +209,13 @@ def split():
 
 
 def parse_terms(spec):
-    """['T1-65..T2-68', 'T1-69'] -> list of terms."""
+    """['2022-1..2025-2', '2026-1'] -> list of terms."""
     out = []
     for part in spec:
-        if ".." in part:                                       # T1-65..T2-68
+        if ".." in part:                                       # 2022-1..2025-2
             a, b = part.split("..")
-            ya, yb = int(a[3:]), int(b[3:])
-            all_t = [f"T{s}-{y}" for y in range(ya, yb + 1) for s in (1, 2)]
+            ya, yb = term_key(a)[0], term_key(b)[0]
+            all_t = [f"{y}-{s}" for y in range(ya, yb + 1) for s in (1, 2)]
             out += all_t[all_t.index(a):all_t.index(b) + 1]
         else:
             out.append(part)

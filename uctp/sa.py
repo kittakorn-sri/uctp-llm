@@ -19,7 +19,7 @@ from evaluator import State
 
 MOVE_P = {"move": 0.5, "room": 0.2, "swap": 0.3}
 # Starting temperature = T0_SCALE x mean uphill delta of random baseline moves. Tuned on the training terms
-# (T1-67..T2-68, 2 seeds, 500k evaluations; grid 1, 0.3, 0.1, 0.03, 0.01, 0.003): 0.03 was best (mean 319.1
+# (2024-1..2025-2, 2 seeds, 500k evaluations; grid 1, 0.3, 0.1, 0.03, 0.01, 0.003): 0.03 was best (mean 319.1
 # vs 343.8 with 1.0). The schedule belongs to the framework: every heuristic gets the same temperatures.
 T0_SCALE = 0.03
 

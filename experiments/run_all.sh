@@ -144,7 +144,7 @@ say "run_all.sh in $ROOT, python $PY, jobs $JOBS, models $M_MAIN / $M_Q25 / $M_G
 
 step check      -                    check
 step check_real -                    $PY scripts/check_real.py
-step cpsat      $RES/cpsat        $PY scripts/run_cpsat.py --terms T1-69 T2-69 --time $CPS --workers 16
+step cpsat      $RES/cpsat        $PY scripts/run_cpsat.py --terms 2026-1 2026-2 --time $CPS --workers 16
 step kempe      $RES/kempe/kempe1 kempe_ok
 
 for s in 0 1 2; do step move_s$s $RES/evolve/move_s$s evolve move_s$s "$M_MAIN" $s; done

@@ -1,8 +1,8 @@
 """Quick check that the installation and the dataset work (about 1 minute on a laptop, no GPU, no LLM).
 
-    python scripts/quickstart.py                                  # baseline SA on T1-69, 2 seeds x 10 s
+    python scripts/quickstart.py                                  # baseline SA on 2026-1, 2 seeds x 10 s
     python scripts/quickstart.py --files heuristics/baselines/*.py   # also other heuristics
-    python scripts/quickstart.py --term T2-66 --seconds 30 --seeds 0 1 2
+    python scripts/quickstart.py --term 2023-2 --seconds 30 --seeds 0 1 2
 
 For each run: build a timetable greedily, improve it with simulated annealing for --seconds of CPU time,
 then re-score the final timetable from scratch. Prints the objective (1000 x hard violations + weighted
@@ -24,7 +24,7 @@ from runner import run_sa  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--term", default="T1-69")
+    ap.add_argument("--term", default="2026-1")
     ap.add_argument("--seconds", type=float, default=10)
     ap.add_argument("--seeds", type=int, nargs="*", default=[0, 1])
     ap.add_argument("--files", nargs="*", default=[], help="heuristic .py files (select_move)")
