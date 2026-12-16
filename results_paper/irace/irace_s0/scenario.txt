@@ -1,0 +1,10 @@
+parameterFile = "/home/jovyan/work/uctp-llm/irace/parameters.txt"
+trainInstancesFile = "/home/jovyan/work/uctp-llm/irace/instances.txt"
+configurationsFile = "/home/jovyan/work/uctp-llm/irace/kempe_sa.txt"
+targetRunner = "/home/jovyan/work/uctp-llm/irace/target_runner.sh"
+execDir = "/home/jovyan/work/uctp-llm/results/irace/irace_s0/exec"
+logFile = "/home/jovyan/work/uctp-llm/results/irace/irace_s0/exec/irace.Rdata"
+maxExperiments = 1360
+parallel = 24
+seed = 1
+deterministic = 0

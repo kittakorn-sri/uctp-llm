@@ -1,0 +1,48 @@
+{
+ "terms": [
+  "2020-1",
+  "2020-2",
+  "2021-1",
+  "2021-2"
+ ],
+ "seeds": [
+  900,
+  901,
+  902,
+  903,
+  904,
+  905,
+  906,
+  907
+ ],
+ "results": [
+  {
+   "id": 48,
+   "train_fitness": 0.9799,
+   "val_fitness": 0.9675,
+   "val_cost": 1.056,
+   "error": null
+  },
+  {
+   "id": 65,
+   "train_fitness": 0.9875,
+   "val_fitness": 0.9748,
+   "val_cost": 1.079,
+   "error": null
+  },
+  {
+   "id": 63,
+   "train_fitness": 0.9877,
+   "val_fitness": 0.9732,
+   "val_cost": 1.096,
+   "error": null
+  },
+  {
+   "id": 62,
+   "train_fitness": 0.9884,
+   "val_fitness": 0.9821,
+   "val_cost": 1.082,
+   "error": null
+  }
+ ]
+}

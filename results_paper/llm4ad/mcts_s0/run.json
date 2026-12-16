@@ -1,0 +1,56 @@
+{
+ "method": "mcts_ahd",
+ "tag": "mcts_s0",
+ "backend": "ollama",
+ "model": "qwen3.8:27b",
+ "temperature": 0.8,
+ "think": false,
+ "samples": 100,
+ "n_seeds": 2,
+ "val_seeds": 8,
+ "val_top": 4,
+ "time": 20.0,
+ "jobs": 24,
+ "seed": 0,
+ "train": [
+  "2022-1..2025-2"
+ ],
+ "val": [
+  "2020-1..2021-2"
+ ],
+ "programs": 88,
+ "valid": 86,
+ "distinct": 88,
+ "llm_calls": 188,
+ "llm_retries": 0,
+ "llm_minutes": 53.5,
+ "search_minutes": 84.3,
+ "model_info": {
+  "model": "qwen3.8:27b",
+  "found": true,
+  "digest": "aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+  "size_bytes": 17741872154,
+  "modified": "2026-12-09T05:59:04.246201927Z",
+  "family": "qwen35",
+  "parameter_size": "27.3B",
+  "quantization": "Q4_K_M"
+ },
+ "env": {
+  "date": "2026-12-15T23:09:27",
+  "host": "bd29ac1a3247",
+  "python": "3.12.16",
+  "packages": {
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "ortools": "9.15.6755",
+   "llm4ad": "1.20.0"
+  },
+  "cpu_count": 48,
+  "git_commit": "425d24e",
+  "git_dirty": false,
+  "data_dir": "/home/jovyan/work/uctp-llm/data/processed"
+ },
+ "best_id": 21,
+ "best_val_fitness": 0.9667,
+ "total_minutes": 88.7
+}

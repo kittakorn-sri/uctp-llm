@@ -1,0 +1,40 @@
+{
+ "seed": 1,
+ "check": false,
+ "budget": 1360,
+ "llm_run": "ops_s1",
+ "time": 20.0,
+ "parallel": 24,
+ "val": [
+  "2020-1..2021-2"
+ ],
+ "val_seeds": 8,
+ "val_top": 4,
+ "r_prefix": "/home/jovyan/work/envs/irace",
+ "budget_info": {
+  "llm_run": "ops_s1",
+  "evaluated_candidates": 78,
+  "generations": 7,
+  "training_runs": 1360
+ },
+ "irace": "/home/jovyan/work/envs/irace/lib/R/library/irace/bin/irace",
+ "best_id": 175,
+ "best_val_fitness": 0.9626,
+ "minutes_irace": 36.8,
+ "env": {
+  "date": "2026-12-15T08:44:20",
+  "host": "bd29ac1a3247",
+  "python": "3.12.16",
+  "packages": {
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "ortools": "9.15.6755",
+   "llm4ad": "1.20.0"
+  },
+  "cpu_count": 48,
+  "git_commit": "5441ec3",
+  "git_dirty": false,
+  "data_dir": "/home/jovyan/work/uctp-llm/data/processed"
+ },
+ "minutes": 41.1
+}

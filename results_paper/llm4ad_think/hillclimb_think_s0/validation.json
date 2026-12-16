@@ -1,0 +1,30 @@
+[
+ {
+  "id": 2,
+  "train": 0.9936,
+  "val": 1.0098,
+  "cost": 1.012,
+  "error": null
+ },
+ {
+  "id": 91,
+  "train": 0.9942,
+  "val": 1.0214,
+  "cost": 1.105,
+  "error": null
+ },
+ {
+  "id": 81,
+  "train": 0.9968,
+  "val": 1.0189,
+  "cost": 1.094,
+  "error": null
+ },
+ {
+  "id": 1,
+  "train": 0.997,
+  "val": 1.004,
+  "cost": 0.994,
+  "error": null
+ }
+]

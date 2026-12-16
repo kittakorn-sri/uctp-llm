@@ -1,0 +1,79 @@
+{
+ "train": [
+  {
+   "p_kempe": 0.05,
+   "fitness": 0.9532,
+   "cost": 0.981,
+   "error": null
+  },
+  {
+   "p_kempe": 0.1,
+   "fitness": 0.9425,
+   "cost": 1.014,
+   "error": null
+  },
+  {
+   "p_kempe": 0.2,
+   "fitness": 0.9264,
+   "cost": 1.061,
+   "error": null
+  },
+  {
+   "p_kempe": 0.3,
+   "fitness": 0.9411,
+   "cost": 1.112,
+   "error": null
+  },
+  {
+   "p_kempe": 0.5,
+   "fitness": 0.9378,
+   "cost": 1.193,
+   "error": null
+  }
+ ],
+ "validation": [
+  {
+   "p_kempe": 0.2,
+   "fitness": 0.9496,
+   "cost": 1.135,
+   "error": null
+  },
+  {
+   "p_kempe": 0.5,
+   "fitness": 0.9494,
+   "cost": 1.284,
+   "error": null
+  },
+  {
+   "p_kempe": 0.3,
+   "fitness": 0.9446,
+   "cost": 1.181,
+   "error": null
+  }
+ ],
+ "best": {
+  "p_kempe": 0.3,
+  "fitness": 0.9446,
+  "cost": 1.181,
+  "error": null
+ },
+ "config_p_kempe": 0.3,
+ "config_fitness": 0.9446,
+ "ok": true,
+ "tolerance": 0.01,
+ "env": {
+  "date": "2026-12-14T14:56:26",
+  "host": "bd29ac1a3247",
+  "python": "3.12.16",
+  "packages": {
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "ortools": "9.15.6755",
+   "llm4ad": "1.20.0"
+  },
+  "cpu_count": 48,
+  "git_commit": "5441ec3",
+  "git_dirty": false,
+  "data_dir": "/home/jovyan/work/uctp-llm/data/processed"
+ }
+}

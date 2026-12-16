@@ -1,0 +1,3463 @@
+[
+ {
+  "id": 6,
+  "gen": 0,
+  "op": "i1",
+  "parents": [],
+  "thought": "Sample 2-3 candidate single-event relocations from a shortlist and return the one with the lowest peek(st, move) delta, falling back to a random option or a length-matched swap to keep the search diversified and every option reachable.",
+  "code": "def select_move(st, rng, ctx):\n    if not st.free:\n        return None\n    \n    k = rng.choice(st.free)\n    n_opts = len(st.opts[k])\n    \n    # 50% of the time, try to do a targeted local improvement via cheap candidate filtering\n    if rng.random() < 0.5:\n        # Try to find a candidate option with low placement cost (st.ocost)\n        # We sample up to 5 candidates to keep it fast\n        candidates = set()\n        for _ in range(5):\n            o = rng.randrange(n_opts)\n            candidates.add(o)\n        \n        # Find the best candidate by st.ocost\n        best_o = None\n        best_ocost = float('inf')\n        for o in candidates:\n            if st.ocost[k][o] < best_ocost:\n                best_ocost = st.ocost[k][o]\n                best_o = o\n        \n        # Now verify this best candidate using peek to ensure it doesn't introduce hard clashes\n        # (peek is called only once per select_move when we use the 50% path, which is acceptable)\n        if best_o is not None:\n            move = [(k, best_o)]\n            delta = peek(st, move)\n            # If the delta is reasonable (not a huge hard violation spike), accept it\n            # We accept if delta < 1000 (meaning no new hard violation, or soft improvement)\n            # Actually, SA accepts based on temperature, so we should just return the move.\n            # But if we know it's a terrible hard violation, we can skip it to save time.\n            if delta < 1000:\n                return move\n            # If it introduces a hard violation, fall back to the baseline random behavior below\n            # to maintain exploration and avoid getting stuck in bad local optima.\n            \n    # Fallback: baseline-like behavior to ensure exploration and reachability\n    r = rng.random()\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    if r < P_MOVE:\n        return [(k, rng.randrange(n_opts))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p))\n        if same and len(same) > 1:\n            return [(k, rng.choice(same))]\n        return None\n    \n    # Swap behavior\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n",
+  "fitness": 0.9677,
+  "cost": 1.011,
+  "ratio_sum": 15.482665032683814,
+  "n_runs": 16,
+  "breakdown": {
+   "S1_room_rank": 45.4,
+   "S2_over_seats": 39.1,
+   "S3_time_preference": 115.1,
+   "S11_lunch": 0.9,
+   "S14_evening": 13.5,
+   "S15_learned_unavailable": 24.4,
+   "S5_S8_day_over8": 0.0,
+   "S12_runs_of_5": 2.5,
+   "S8_group_gaps": 5.6,
+   "S13_no_free_day": 8.8,
+   "S16_lecture_before_lab": 0.0
+  },
+  "evals_per_call": 1.39,
+  "ops": {
+   "own_1_event": {
+    "share": 0.81,
+    "accept": 0.062,
+    "improve_share": 0.943
+   },
+   "own_2_events": {
+    "share": 0.19,
+    "accept": 0.015,
+    "improve_share": 0.057
+   }
+  },
+  "late_accept": 0.0464,
+  "error": null,
+  "repaired": false,
+  "llm_seconds": 15.8,
+  "seeds": [
+   200000,
+   200001
+  ],
+  "runs": {
+   "2022-1|200000": {
+    "objective": 136.6,
+    "hard": 0,
+    "evals": 431408,
+    "construct_evals": 84251,
+    "construct_objective": 207.0,
+    "calls": 247500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 52.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 82.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      179270,
+      11650,
+      447,
+      556.0
+     ],
+     "own_2_events": [
+      43796,
+      716,
+      19,
+      40.1
+     ]
+    },
+    "late_accept": 0.0504,
+    "error": null
+   },
+   "2022-1|200001": {
+    "objective": 140.4,
+    "hard": 0,
+    "evals": 490769,
+    "construct_evals": 84251,
+    "construct_objective": 244.1,
+    "calls": 290000,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 52.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 86.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      209961,
+      13616,
+      509,
+      679.6999999999999
+     ],
+     "own_2_events": [
+      51334,
+      893,
+      32,
+      70.99999999999999
+     ]
+    },
+    "late_accept": 0.051,
+    "error": null
+   },
+   "2022-2|200000": {
+    "objective": 130.4,
+    "hard": 0,
+    "evals": 467418,
+    "construct_evals": 99326,
+    "construct_objective": 184.1,
+    "calls": 253000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 32.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 98.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      57989,
+      764,
+      31,
+      45.800000000000004
+     ],
+     "own_1_event": [
+      182928,
+      12130,
+      523,
+      735.0999999999995
+     ]
+    },
+    "late_accept": 0.0469,
+    "error": null
+   },
+   "2022-2|200001": {
+    "objective": 136.5,
+    "hard": 0,
+    "evals": 481529,
+    "construct_evals": 99326,
+    "construct_objective": 197.4,
+    "calls": 263000,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 20.0,
+     "S2_over_seats": 2.0,
+     "S3_time_preference": 94.2,
+     "S11_lunch": 0.0,
+     "S14_evening": 6.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      60034,
+      777,
+      32,
+      52.50000000000001
+     ],
+     "own_1_event": [
+      190267,
+      12406,
+      517,
+      700.0999999999997
+     ]
+    },
+    "late_accept": 0.0455,
+    "error": null
+   },
+   "2023-1|200000": {
+    "objective": 221.7,
+    "hard": 0,
+    "evals": 500597,
+    "construct_evals": 98180,
+    "construct_objective": 334.2,
+    "calls": 290000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 30.0,
+     "S2_over_seats": 25.0,
+     "S3_time_preference": 120.7,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      47787,
+      687,
+      18,
+      26.0
+     ],
+     "own_1_event": [
+      209115,
+      14041,
+      394,
+      566.6000000000001
+     ]
+    },
+    "late_accept": 0.0521,
+    "error": null
+   },
+   "2023-1|200001": {
+    "objective": 217.6,
+    "hard": 0,
+    "evals": 422897,
+    "construct_evals": 98180,
+    "construct_objective": 304.2,
+    "calls": 234000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 46.0,
+     "S2_over_seats": 13.0,
+     "S3_time_preference": 112.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 30.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      168994,
+      11423,
+      355,
+      501.80000000000035
+     ],
+     "own_2_events": [
+      38396,
+      523,
+      9,
+      10.3
+     ]
+    },
+    "late_accept": 0.0492,
+    "error": null
+   },
+   "2023-2|200000": {
+    "objective": 279.3,
+    "hard": 0,
+    "evals": 344183,
+    "construct_evals": 88293,
+    "construct_objective": 337.4,
+    "calls": 185000,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 34.0,
+     "S2_over_seats": 6.0,
+     "S3_time_preference": 112.1,
+     "S11_lunch": 0.0,
+     "S14_evening": 3.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      133267,
+      8449,
+      351,
+      470.39999999999884
+     ],
+     "own_2_events": [
+      29653,
+      458,
+      21,
+      26.300000000000004
+     ]
+    },
+    "late_accept": 0.0474,
+    "error": null
+   },
+   "2023-2|200001": {
+    "objective": 271.6,
+    "hard": 0,
+    "evals": 479293,
+    "construct_evals": 88293,
+    "construct_objective": 412.7,
+    "calls": 283000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 24.0,
+     "S2_over_seats": 14.0,
+     "S3_time_preference": 110.2,
+     "S11_lunch": 0.0,
+     "S14_evening": 3.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      203973,
+      13264,
+      593,
+      886.5
+     ],
+     "own_2_events": [
+      44900,
+      702,
+      35,
+      55.0
+     ]
+    },
+    "late_accept": 0.0468,
+    "error": null
+   },
+   "2024-1|200000": {
+    "objective": 281.8,
+    "hard": 0,
+    "evals": 485074,
+    "construct_evals": 93977,
+    "construct_objective": 467.8,
+    "calls": 286000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 74.0,
+     "S2_over_seats": 8.0,
+     "S3_time_preference": 136.5,
+     "S11_lunch": 5.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 14.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      205932,
+      11988,
+      499,
+      962.3000000000012
+     ],
+     "own_2_events": [
+      42022,
+      664,
+      27,
+      55.499999999999986
+     ]
+    },
+    "late_accept": 0.0438,
+    "error": null
+   },
+   "2024-1|200001": {
+    "objective": 271.8,
+    "hard": 0,
+    "evals": 485898,
+    "construct_evals": 93977,
+    "construct_objective": 428.0,
+    "calls": 286500,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 74.0,
+     "S2_over_seats": 6.0,
+     "S3_time_preference": 144.8,
+     "S11_lunch": 5.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      42238,
+      763,
+      29,
+      64.8
+     ],
+     "own_1_event": [
+      205977,
+      12650,
+      709,
+      1502.3000000000022
+     ]
+    },
+    "late_accept": 0.0443,
+    "error": null
+   },
+   "2024-2|200000": {
+    "objective": 386.2,
+    "hard": 0,
+    "evals": 476253,
+    "construct_evals": 86941,
+    "construct_objective": 406.0,
+    "calls": 283000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 28.0,
+     "S2_over_seats": 226.0,
+     "S3_time_preference": 105.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      44106,
+      736,
+      32,
+      51.800000000000004
+     ],
+     "own_1_event": [
+      203529,
+      12912,
+      717,
+      986.5999999999995
+     ]
+    },
+    "late_accept": 0.044,
+    "error": null
+   },
+   "2024-2|200001": {
+    "objective": 383.5,
+    "hard": 0,
+    "evals": 470880,
+    "construct_evals": 86941,
+    "construct_objective": 410.6,
+    "calls": 279000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 34.0,
+     "S2_over_seats": 225.0,
+     "S3_time_preference": 97.3,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      43499,
+      719,
+      30,
+      40.199999999999996
+     ],
+     "own_1_event": [
+      200609,
+      12072,
+      520,
+      616.5000000000006
+     ]
+    },
+    "late_accept": 0.0417,
+    "error": null
+   },
+   "2025-1|200000": {
+    "objective": 283.5,
+    "hard": 0,
+    "evals": 488488,
+    "construct_evals": 94924,
+    "construct_objective": 361.5,
+    "calls": 286500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 72.0,
+     "S2_over_seats": 43.0,
+     "S3_time_preference": 126.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      206794,
+      12126,
+      192,
+      256.59999999999985
+     ],
+     "own_2_events": [
+      43233,
+      660,
+      12,
+      24.400000000000002
+     ]
+    },
+    "late_accept": 0.048,
+    "error": null
+   },
+   "2025-1|200001": {
+    "objective": 270.7,
+    "hard": 0,
+    "evals": 489623,
+    "construct_evals": 94924,
+    "construct_objective": 375.4,
+    "calls": 287500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 72.0,
+     "S2_over_seats": 42.0,
+     "S3_time_preference": 129.8,
+     "S11_lunch": 5.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 10.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      43533,
+      745,
+      19,
+      28.0
+     ],
+     "own_1_event": [
+      206732,
+      12462,
+      331,
+      534.6999999999996
+     ]
+    },
+    "late_accept": 0.0464,
+    "error": null
+   },
+   "2025-2|200000": {
+    "objective": 331.5,
+    "hard": 0,
+    "evals": 483202,
+    "construct_evals": 94369,
+    "construct_objective": 386.3,
+    "calls": 280000,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 40.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 141.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 12.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      200938,
+      11377,
+      381,
+      584.2999999999994
+     ],
+     "own_2_events": [
+      47507,
+      680,
+      24,
+      41.60000000000001
+     ]
+    },
+    "late_accept": 0.044,
+    "error": null
+   },
+   "2025-2|200001": {
+    "objective": 341.4,
+    "hard": 0,
+    "evals": 473758,
+    "construct_evals": 94369,
+    "construct_objective": 379.0,
+    "calls": 273500,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 42.0,
+     "S2_over_seats": 6.0,
+     "S3_time_preference": 141.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 18.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      46250,
+      679,
+      20,
+      30.800000000000008
+     ],
+     "own_1_event": [
+      196367,
+      10770,
+      322,
+      468.3999999999997
+     ]
+    },
+    "late_accept": 0.0403,
+    "error": null
+   }
+  },
+  "prompt": "\nYou design heuristic components for simulated annealing (SA) on a university course timetabling problem.\nEvents (teaching blocks) must each get one option = (day, start period, room). The objective (minimise) is\n1000 x hard violations + weighted soft costs. Hard: clashes of a room, an instructor or a student group, more\nthan 11 periods a day, two sessions of one section on the same day. Soft: room preference, seats, time\npreference of instructors, lunch period, evening periods, days over 8 periods, runs of 5+ periods, idle gaps\nin a group's day, instructors without a free day, a section's lab session (LAB room) before its lecture session\n(Lecture room).\n\nWrite the Python function select_move (in one code block).\n\n* select_move(st, rng, ctx) returns a move: a list of (k, o) pairs, meaning \"put event k at\n  option o\" (one pair = a single move, two pairs = a swap or chain), or None to skip. SA does the acceptance;\n  your function only proposes. It is called many thousands of times per second, so it must be fast (avoid\n  loops over all events on every call; sample instead). Keep every option reachable: SA needs to explore,\n  and a move restricted to \"good-looking\" options gets stuck in a local optimum. The whole run has a fixed\n  CPU time: slower code means fewer moves tried, so speed matters as much as quality; every peek or\n  event_cost call inside select_move takes about as long as a move SA tries.\n\nRead-only state you may use (all indices are ints):\n  st.free            list of movable event indices k\n  st.place[k]        current option index of event k (None while not placed)\n  st.opts[k][o]      (day 0-4, start period 1-13, room index) of option o of event k\n  st.ocost[k][o]     placement cost of option o for event k (room rank, seats, time preference, ...);\n                     st.ocost[k] is a plain list (no numpy methods: use sum(st.ocost[k]), not .sum())\n  st.opt_by_time[k]  dict (day, start) -> list of option indices of event k at that time (different rooms)\n  st.length[k]       number of periods of event k\n  st.ev_i[k]         instructor indices of event k;  st.ev_g[k]  student-group indices of event k\n  st.oi[i][d][t]     how many events instructor i has at day d, period t (t = 1..13); st.og[g][d][t] for\n                     groups; st.orr[r][d][t] for rooms. A value > 1 means a clash.\n  st.hard, st.soft   current hard count and soft cost;  st.penalty = 1000*hard + soft\n  st.pairs_of[k]     events that must not be on the same day as k\nHelper:\n  peek(st, moves)    the change in penalty if `moves` were applied (state unchanged). It costs about as much\n                     time as a move SA tries, so look ahead only if it pays for that time.\n  event_cost(st, k)  how much penalty event k causes where it is now (placement cost plus its share of\n                     clashes, gaps, days over 8 periods, ...): the drop in penalty if it were taken out.\n                     EXPENSIVE: each call costs about as much time as a move SA tries.\n                     Never call event_cost or peek for many events on every select_move call (a loop over\n                     st.free calling event_cost spends ~150 evaluations per move and ruins the search).\n                     For a free, cheap signal use st.ocost[k][st.place[k]] (placement cost of event k now).\nrng is a random.Random; ctx is a dict with 'progress' (0..1 of the budget), 'T' (temperature) and 'best'\n(best penalty so far).\nThe modules math, random, itertools, collections, heapq, bisect, functools are already available (no import\nneeded). No other imports, no file, network or I/O. Never modify st: treat it as read-only.\n\nWhere the baseline's remaining soft cost comes from (mean per run): S3_time_preference 117.9, S1_room_rank 48.8, S2_over_seats 39.6, S15_learned_unavailable 24.4, S14_evening 13.1, S13_no_free_day 8.8, S8_group_gaps 8.1, S12_runs_of_5 2.5, S11_lunch 1.2. The biggest parts are where improvement is possible.\n\nFitness = mean over 16 runs (several timetabling instances and seeds) of (objective with your heuristic) / (objective with the baseline below, same instance, seed and CPU time); lower is better, 1.0 = as good as the baseline. Every heuristic starts from the same greedy initial timetable, then simulated annealing runs with its select_move. The baseline's select_move:\n```python\ndef select_move(st, rng, ctx):\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    k = rng.choice(st.free)\n    r = rng.random()\n    if r < P_MOVE:\n        return [(k, rng.randrange(len(st.opts[k])))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k][(d, p)]\n        return [(k, rng.choice(same))] if len(same) > 1 else None\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n```\n\nDesign a new heuristic that should beat the baseline.",
+  "reply": "{Sample 2-3 candidate single-event relocations from a shortlist and return the one with the lowest peek(st, move) delta, falling back to a random option or a length-matched swap to keep the search diversified and every option reachable.}\n```python\ndef select_move(st, rng, ctx):\n    if not st.free:\n        return None\n    \n    k = rng.choice(st.free)\n    n_opts = len(st.opts[k])\n    \n    # 50% of the time, try to do a targeted local improvement via cheap candidate filtering\n    if rng.random() < 0.5:\n        # Try to find a candidate option with low placement cost (st.ocost)\n        # We sample up to 5 candidates to keep it fast\n        candidates = set()\n        for _ in range(5):\n            o = rng.randrange(n_opts)\n            candidates.add(o)\n        \n        # Find the best candidate by st.ocost\n        best_o = None\n        best_ocost = float('inf')\n        for o in candidates:\n            if st.ocost[k][o] < best_ocost:\n                best_ocost = st.ocost[k][o]\n                best_o = o\n        \n        # Now verify this best candidate using peek to ensure it doesn't introduce hard clashes\n        # (peek is called only once per select_move when we use the 50% path, which is acceptable)\n        if best_o is not None:\n            move = [(k, best_o)]\n            delta = peek(st, move)\n            # If the delta is reasonable (not a huge hard violation spike), accept it\n            # We accept if delta < 1000 (meaning no new hard violation, or soft improvement)\n            # Actually, SA accepts based on temperature, so we should just return the move.\n            # But if we know it's a terrible hard violation, we can skip it to save time.\n            if delta < 1000:\n                return move\n            # If it introduces a hard violation, fall back to the baseline random behavior below\n            # to maintain exploration and avoid getting stuck in bad local optima.\n            \n    # Fallback: baseline-like behavior to ensure exploration and reachability\n    r = rng.random()\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    if r < P_MOVE:\n        return [(k, rng.randrange(n_opts))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p))\n        if same and len(same) > 1:\n            return [(k, rng.choice(same))]\n        return None\n    \n    # Swap behavior\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n```"
+ },
+ {
+  "id": 5,
+  "gen": 0,
+  "op": "i1",
+  "parents": [],
+  "thought": "Adapt the move mix to the annealing schedule: early on sample random events and uniformly random options to explore hard-clash removal and large soft-cost regions (including the dominant time-preference and room-rank terms); late on bias toward the highest current placement cost (free signal), restrict room changes to same-time options to fix S1/S2, and only rarely swap same-length events to repair instructor/group/room clashes and pair constraints.",
+  "code": "def select_move(st, rng, ctx):\n    progress = ctx.get('progress', 0.0)\n    n = len(st.free)\n    if n == 0:\n        return None\n    k = rng.choice(st.free)\n    r = rng.random()\n    early = progress < 0.5\n    mid = progress < 0.85\n\n    # Choose a move type\n    if early:\n        # More random, exploration-heavy\n        p_move = 0.50\n        p_room = 0.20\n        p_swap = 0.15\n        p_best = 0.15\n    elif mid:\n        p_move = 0.45\n        p_room = 0.25\n        p_swap = 0.15\n        p_best = 0.15\n    else:\n        # Exploitation: more room swaps and targeted moves\n        p_move = 0.35\n        p_room = 0.30\n        p_swap = 0.20\n        p_best = 0.15\n\n    # Sample a few events for best-cost selection (free signal via ocost)\n    def _pick_best_event(sample_size=5):\n        if sample_size >= n:\n            cands = st.free\n        else:\n            cands = [rng.choice(st.free) for _ in range(sample_size)]\n        best_k = cands[0]\n        best_c = -1\n        for kk in cands:\n            ok = st.place[kk]\n            if ok is None:\n                continue\n            c = st.ocost[kk][ok]\n            if c > best_c:\n                best_c = c\n                best_k = kk\n        return best_k\n\n    r2 = rng.random()\n    if r2 < p_move:\n        # Move event to a random option\n        # In early stages, allow all options; late, bias toward lower-cost options\n        if progress > 0.7 and rng.random() < 0.6:\n            # Pick from the lower half of ocost (cheap signal)\n            opts = st.opts[k]\n            costs = st.ocost[k]\n            # Sample 4 random options, pick the one with lowest cost\n            n_opts = len(opts)\n            if n_opts <= 4:\n                o = rng.randrange(n_opts)\n            else:\n                samples = [rng.randrange(n_opts) for _ in range(4)]\n                o = min(samples, key=lambda x: costs[x])\n        else:\n            o = rng.randrange(len(st.opts[k]))\n        return [(k, o)]\n\n    elif r2 < p_move + p_room:\n        # Room-only change: same day/period, different room (fixes S1, S2)\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p))\n        if same and len(same) > 1:\n            # Prefer a cheaper room option if possible\n            if progress > 0.5 and rng.random() < 0.5:\n                o = min(same, key=lambda x: st.ocost[k][x])\n            else:\n                o = rng.choice(same)\n            if o != st.place[k]:\n                return [(k, o)]\n        return None\n\n    elif r2 < p_move + p_room + p_swap:\n        # Swap two same-length events (fixes clashes, pair constraints)\n        k2 = rng.choice(st.free)\n        if k2 == k or st.length[k2] != st.length[k]:\n            return None\n        # Check pairs_of constraint\n        if k2 in st.pairs_of[k]:\n            return None\n        d1, p1, r1 = st.opts[k][st.place[k]]\n        d2, p2, r2_ = st.opts[k2][st.place[k2]]\n        a = st.opt_by_time[k].get((d2, p2))\n        b = st.opt_by_time[k2].get((d1, p1))\n        if not a or not b:\n            return None\n        # Prefer room-matched options to preserve room quality\n        oa = next((o for o in a if st.opts[k][o][2] == r2_), rng.choice(a))\n        ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n        # Avoid no-op\n        if oa == st.place[k] and ob == st.place[k2]:\n            return None\n        return [(k, oa), (k2, ob)]\n\n    else:\n        # Targeted: pick event with high current placement cost, move to a low-cost option\n        kk = _pick_best_event(5 if n > 5 else n)\n        ok = st.place[kk]\n        if ok is None:\n            return None\n        opts = st.opts[kk]\n        costs = st.ocost[kk]\n        n_opts = len(opts)\n        if n_opts <= 1:\n            return None\n        # Sample 6 options, pick the best (lowest cost)\n        sample_sz = min(6, n_opts)\n        samples = [rng.randrange(n_opts) for _ in range(sample_sz)]\n        o = min(samples, key=lambda x: costs[x])\n        if o == ok:\n            # Pick another random option\n            o = rng.randrange(n_opts)\n            if o == ok:\n                return None\n        return [(kk, o)]\n",
+  "fitness": 0.9785,
+  "cost": 1.029,
+  "ratio_sum": 15.656724553241785,
+  "n_runs": 16,
+  "breakdown": {
+   "S1_room_rank": 43.0,
+   "S2_over_seats": 42.1,
+   "S3_time_preference": 115.1,
+   "S11_lunch": 1.2,
+   "S14_evening": 12.8,
+   "S15_learned_unavailable": 22.5,
+   "S5_S8_day_over8": 0.0,
+   "S12_runs_of_5": 2.8,
+   "S8_group_gaps": 7.6,
+   "S13_no_free_day": 11.2,
+   "S16_lecture_before_lab": 0.0
+  },
+  "evals_per_call": 0.87,
+  "ops": {
+   "own_1_event": {
+    "share": 0.891,
+    "accept": 0.03,
+    "improve_share": 0.971
+   },
+   "own_2_events": {
+    "share": 0.109,
+    "accept": 0.009,
+    "improve_share": 0.029
+   }
+  },
+  "late_accept": 0.0275,
+  "error": null,
+  "repaired": false,
+  "llm_seconds": 26.0,
+  "seeds": [
+   200000,
+   200001
+  ],
+  "runs": {
+   "2022-1|200000": {
+    "objective": 157.6,
+    "hard": 0,
+    "evals": 460149,
+    "construct_evals": 84251,
+    "construct_objective": 207.0,
+    "calls": 429500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 56.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 79.7,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      333067,
+      10311,
+      376,
+      591.1999999999991
+     ],
+     "own_2_events": [
+      42538,
+      414,
+      8,
+      12.4
+     ]
+    },
+    "late_accept": 0.0314,
+    "error": null
+   },
+   "2022-1|200001": {
+    "objective": 135.4,
+    "hard": 0,
+    "evals": 470698,
+    "construct_evals": 84251,
+    "construct_objective": 244.1,
+    "calls": 443000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 46.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 87.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      342345,
+      10094,
+      464,
+      753.7999999999997
+     ],
+     "own_2_events": [
+      43825,
+      454,
+      9,
+      8.5
+     ]
+    },
+    "late_accept": 0.0302,
+    "error": null
+   },
+   "2022-2|200000": {
+    "objective": 130.5,
+    "hard": 0,
+    "evals": 445217,
+    "construct_evals": 99326,
+    "construct_objective": 184.1,
+    "calls": 384000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 20.0,
+     "S2_over_seats": 2.0,
+     "S3_time_preference": 96.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 12.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      295989,
+      10143,
+      518,
+      867.8000000000011
+     ],
+     "own_2_events": [
+      49560,
+      383,
+      18,
+      26.900000000000002
+     ]
+    },
+    "late_accept": 0.032,
+    "error": null
+   },
+   "2022-2|200001": {
+    "objective": 120.7,
+    "hard": 0,
+    "evals": 462025,
+    "construct_evals": 99326,
+    "construct_objective": 197.4,
+    "calls": 403000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 20.0,
+     "S2_over_seats": 2.0,
+     "S3_time_preference": 98.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      51466,
+      405,
+      20,
+      34.1
+     ],
+     "own_1_event": [
+      310895,
+      10579,
+      436,
+      720.1999999999991
+     ]
+    },
+    "late_accept": 0.031,
+    "error": null
+   },
+   "2023-1|200000": {
+    "objective": 239.0,
+    "hard": 0,
+    "evals": 470617,
+    "construct_evals": 98180,
+    "construct_objective": 334.2,
+    "calls": 429000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 46.0,
+     "S2_over_seats": 25.0,
+     "S3_time_preference": 119.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 33.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      332681,
+      12069,
+      391,
+      590.2
+     ],
+     "own_2_events": [
+      39448,
+      305,
+      13,
+      15.8
+     ]
+    },
+    "late_accept": 0.0364,
+    "error": null
+   },
+   "2023-1|200001": {
+    "objective": 218.4,
+    "hard": 0,
+    "evals": 472968,
+    "construct_evals": 98180,
+    "construct_objective": 304.2,
+    "calls": 432000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 24.0,
+     "S2_over_seats": 32.0,
+     "S3_time_preference": 116.3,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      334838,
+      12058,
+      447,
+      692.7000000000003
+     ],
+     "own_2_events": [
+      39645,
+      297,
+      14,
+      17.3
+     ]
+    },
+    "late_accept": 0.0338,
+    "error": null
+   },
+   "2023-2|200000": {
+    "objective": 275.7,
+    "hard": 0,
+    "evals": 455331,
+    "construct_evals": 88293,
+    "construct_objective": 337.4,
+    "calls": 424000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 34.0,
+     "S2_over_seats": 6.0,
+     "S3_time_preference": 115.3,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      328944,
+      9945,
+      500,
+      791.5000000000006
+     ],
+     "own_2_events": [
+      37788,
+      250,
+      15,
+      16.39999999999999
+     ]
+    },
+    "late_accept": 0.0268,
+    "error": null
+   },
+   "2023-2|200001": {
+    "objective": 267.6,
+    "hard": 0,
+    "evals": 405165,
+    "construct_evals": 88293,
+    "construct_objective": 412.7,
+    "calls": 366500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 24.0,
+     "S2_over_seats": 14.0,
+     "S3_time_preference": 107.3,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      32809,
+      255,
+      19,
+      24.599999999999994
+     ],
+     "own_1_event": [
+      283774,
+      8724,
+      494,
+      820.3000000000009
+     ]
+    },
+    "late_accept": 0.0284,
+    "error": null
+   },
+   "2024-1|200000": {
+    "objective": 300.9,
+    "hard": 0,
+    "evals": 457943,
+    "construct_evals": 93977,
+    "construct_objective": 467.8,
+    "calls": 423500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 58.0,
+     "S2_over_seats": 20.0,
+     "S3_time_preference": 143.7,
+     "S11_lunch": 5.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 10.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      328749,
+      7796,
+      489,
+      1034.3000000000004
+     ],
+     "own_2_events": [
+      34891,
+      311,
+      20,
+      35.9
+     ]
+    },
+    "late_accept": 0.0203,
+    "error": null
+   },
+   "2024-1|200001": {
+    "objective": 299.5,
+    "hard": 0,
+    "evals": 458338,
+    "construct_evals": 93977,
+    "construct_objective": 428.0,
+    "calls": 424000,
+    "seconds": 20.01,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 66.0,
+     "S2_over_seats": 14.0,
+     "S3_time_preference": 140.2,
+     "S11_lunch": 5.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 15.0,
+     "S8_group_gaps": 18.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      329572,
+      9337,
+      758,
+      1745.4000000000012
+     ],
+     "own_2_events": [
+      34510,
+      377,
+      22,
+      37.70000000000001
+     ]
+    },
+    "late_accept": 0.0241,
+    "error": null
+   },
+   "2024-2|200000": {
+    "objective": 383.1,
+    "hard": 0,
+    "evals": 458059,
+    "construct_evals": 86941,
+    "construct_objective": 406.0,
+    "calls": 431500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 30.0,
+     "S2_over_seats": 229.0,
+     "S3_time_preference": 97.1,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      332945,
+      9461,
+      684,
+      1082.2999999999997
+     ],
+     "own_2_events": [
+      37873,
+      303,
+      30,
+      40.9
+     ]
+    },
+    "late_accept": 0.021,
+    "error": null
+   },
+   "2024-2|200001": {
+    "objective": 382.3,
+    "hard": 0,
+    "evals": 458746,
+    "construct_evals": 86941,
+    "construct_objective": 410.6,
+    "calls": 432000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 36.0,
+     "S2_over_seats": 223.0,
+     "S3_time_preference": 98.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      37838,
+      305,
+      24,
+      26.5
+     ],
+     "own_1_event": [
+      333686,
+      9672,
+      503,
+      684.5000000000002
+     ]
+    },
+    "late_accept": 0.0253,
+    "error": null
+   },
+   "2025-1|200000": {
+    "objective": 262.6,
+    "hard": 0,
+    "evals": 460254,
+    "construct_evals": 94924,
+    "construct_objective": 361.5,
+    "calls": 427000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 64.0,
+     "S2_over_seats": 44.0,
+     "S3_time_preference": 129.5,
+     "S11_lunch": 5.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      328853,
+      7883,
+      173,
+      282.39999999999975
+     ],
+     "own_2_events": [
+      36198,
+      351,
+      7,
+      3.5999999999999996
+     ]
+    },
+    "late_accept": 0.0253,
+    "error": null
+   },
+   "2025-1|200001": {
+    "objective": 281.6,
+    "hard": 0,
+    "evals": 463044,
+    "construct_evals": 94924,
+    "construct_objective": 375.4,
+    "calls": 430000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 74.0,
+     "S2_over_seats": 42.0,
+     "S3_time_preference": 132.6,
+     "S11_lunch": 5.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 16.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      331416,
+      9209,
+      317,
+      592.7000000000005
+     ],
+     "own_2_events": [
+      36416,
+      340,
+      6,
+      10.0
+     ]
+    },
+    "late_accept": 0.0279,
+    "error": null
+   },
+   "2025-2|200000": {
+    "objective": 338.6,
+    "hard": 0,
+    "evals": 451839,
+    "construct_evals": 94369,
+    "construct_objective": 386.3,
+    "calls": 410500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 46.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 138.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 16.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      318456,
+      8031,
+      333,
+      583.9999999999998
+     ],
+     "own_2_events": [
+      38715,
+      332,
+      27,
+      41.8
+     ]
+    },
+    "late_accept": 0.0223,
+    "error": null
+   },
+   "2025-2|200001": {
+    "objective": 342.3,
+    "hard": 0,
+    "evals": 443238,
+    "construct_evals": 94369,
+    "construct_objective": 379.0,
+    "calls": 400500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 44.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 142.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 18.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      37630,
+      299,
+      14,
+      14.199999999999998
+     ],
+     "own_1_event": [
+      310941,
+      8438,
+      359,
+      592.6999999999997
+     ]
+    },
+    "late_accept": 0.0231,
+    "error": null
+   }
+  },
+  "prompt": "\nYou design heuristic components for simulated annealing (SA) on a university course timetabling problem.\nEvents (teaching blocks) must each get one option = (day, start period, room). The objective (minimise) is\n1000 x hard violations + weighted soft costs. Hard: clashes of a room, an instructor or a student group, more\nthan 11 periods a day, two sessions of one section on the same day. Soft: room preference, seats, time\npreference of instructors, lunch period, evening periods, days over 8 periods, runs of 5+ periods, idle gaps\nin a group's day, instructors without a free day, a section's lab session (LAB room) before its lecture session\n(Lecture room).\n\nWrite the Python function select_move (in one code block).\n\n* select_move(st, rng, ctx) returns a move: a list of (k, o) pairs, meaning \"put event k at\n  option o\" (one pair = a single move, two pairs = a swap or chain), or None to skip. SA does the acceptance;\n  your function only proposes. It is called many thousands of times per second, so it must be fast (avoid\n  loops over all events on every call; sample instead). Keep every option reachable: SA needs to explore,\n  and a move restricted to \"good-looking\" options gets stuck in a local optimum. The whole run has a fixed\n  CPU time: slower code means fewer moves tried, so speed matters as much as quality; every peek or\n  event_cost call inside select_move takes about as long as a move SA tries.\n\nRead-only state you may use (all indices are ints):\n  st.free            list of movable event indices k\n  st.place[k]        current option index of event k (None while not placed)\n  st.opts[k][o]      (day 0-4, start period 1-13, room index) of option o of event k\n  st.ocost[k][o]     placement cost of option o for event k (room rank, seats, time preference, ...);\n                     st.ocost[k] is a plain list (no numpy methods: use sum(st.ocost[k]), not .sum())\n  st.opt_by_time[k]  dict (day, start) -> list of option indices of event k at that time (different rooms)\n  st.length[k]       number of periods of event k\n  st.ev_i[k]         instructor indices of event k;  st.ev_g[k]  student-group indices of event k\n  st.oi[i][d][t]     how many events instructor i has at day d, period t (t = 1..13); st.og[g][d][t] for\n                     groups; st.orr[r][d][t] for rooms. A value > 1 means a clash.\n  st.hard, st.soft   current hard count and soft cost;  st.penalty = 1000*hard + soft\n  st.pairs_of[k]     events that must not be on the same day as k\nHelper:\n  peek(st, moves)    the change in penalty if `moves` were applied (state unchanged). It costs about as much\n                     time as a move SA tries, so look ahead only if it pays for that time.\n  event_cost(st, k)  how much penalty event k causes where it is now (placement cost plus its share of\n                     clashes, gaps, days over 8 periods, ...): the drop in penalty if it were taken out.\n                     EXPENSIVE: each call costs about as much time as a move SA tries.\n                     Never call event_cost or peek for many events on every select_move call (a loop over\n                     st.free calling event_cost spends ~150 evaluations per move and ruins the search).\n                     For a free, cheap signal use st.ocost[k][st.place[k]] (placement cost of event k now).\nrng is a random.Random; ctx is a dict with 'progress' (0..1 of the budget), 'T' (temperature) and 'best'\n(best penalty so far).\nThe modules math, random, itertools, collections, heapq, bisect, functools are already available (no import\nneeded). No other imports, no file, network or I/O. Never modify st: treat it as read-only.\n\nWhere the baseline's remaining soft cost comes from (mean per run): S3_time_preference 117.9, S1_room_rank 48.8, S2_over_seats 39.6, S15_learned_unavailable 24.4, S14_evening 13.1, S13_no_free_day 8.8, S8_group_gaps 8.1, S12_runs_of_5 2.5, S11_lunch 1.2. The biggest parts are where improvement is possible.\n\nFitness = mean over 16 runs (several timetabling instances and seeds) of (objective with your heuristic) / (objective with the baseline below, same instance, seed and CPU time); lower is better, 1.0 = as good as the baseline. Every heuristic starts from the same greedy initial timetable, then simulated annealing runs with its select_move. The baseline's select_move:\n```python\ndef select_move(st, rng, ctx):\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    k = rng.choice(st.free)\n    r = rng.random()\n    if r < P_MOVE:\n        return [(k, rng.randrange(len(st.opts[k])))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k][(d, p)]\n        return [(k, rng.choice(same))] if len(same) > 1 else None\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n```\n\nDesign a new heuristic that should beat the baseline.",
+  "reply": "{Adapt the move mix to the annealing schedule: early on sample random events and uniformly random options to explore hard-clash removal and large soft-cost regions (including the dominant time-preference and room-rank terms); late on bias toward the highest current placement cost (free signal), restrict room changes to same-time options to fix S1/S2, and only rarely swap same-length events to repair instructor/group/room clashes and pair constraints.}\n```python\ndef select_move(st, rng, ctx):\n    progress = ctx.get('progress', 0.0)\n    n = len(st.free)\n    if n == 0:\n        return None\n    k = rng.choice(st.free)\n    r = rng.random()\n    early = progress < 0.5\n    mid = progress < 0.85\n\n    # Choose a move type\n    if early:\n        # More random, exploration-heavy\n        p_move = 0.50\n        p_room = 0.20\n        p_swap = 0.15\n        p_best = 0.15\n    elif mid:\n        p_move = 0.45\n        p_room = 0.25\n        p_swap = 0.15\n        p_best = 0.15\n    else:\n        # Exploitation: more room swaps and targeted moves\n        p_move = 0.35\n        p_room = 0.30\n        p_swap = 0.20\n        p_best = 0.15\n\n    # Sample a few events for best-cost selection (free signal via ocost)\n    def _pick_best_event(sample_size=5):\n        if sample_size >= n:\n            cands = st.free\n        else:\n            cands = [rng.choice(st.free) for _ in range(sample_size)]\n        best_k = cands[0]\n        best_c = -1\n        for kk in cands:\n            ok = st.place[kk]\n            if ok is None:\n                continue\n            c = st.ocost[kk][ok]\n            if c > best_c:\n                best_c = c\n                best_k = kk\n        return best_k\n\n    r2 = rng.random()\n    if r2 < p_move:\n        # Move event to a random option\n        # In early stages, allow all options; late, bias toward lower-cost options\n        if progress > 0.7 and rng.random() < 0.6:\n            # Pick from the lower half of ocost (cheap signal)\n            opts = st.opts[k]\n            costs = st.ocost[k]\n            # Sample 4 random options, pick the one with lowest cost\n            n_opts = len(opts)\n            if n_opts <= 4:\n                o = rng.randrange(n_opts)\n            else:\n                samples = [rng.randrange(n_opts) for _ in range(4)]\n                o = min(samples, key=lambda x: costs[x])\n        else:\n            o = rng.randrange(len(st.opts[k]))\n        return [(k, o)]\n\n    elif r2 < p_move + p_room:\n        # Room-only change: same day/period, different room (fixes S1, S2)\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p))\n        if same and len(same) > 1:\n            # Prefer a cheaper room option if possible\n            if progress > 0.5 and rng.random() < 0.5:\n                o = min(same, key=lambda x: st.ocost[k][x])\n            else:\n                o = rng.choice(same)\n            if o != st.place[k]:\n                return [(k, o)]\n        return None\n\n    elif r2 < p_move + p_room + p_swap:\n        # Swap two same-length events (fixes clashes, pair constraints)\n        k2 = rng.choice(st.free)\n        if k2 == k or st.length[k2] != st.length[k]:\n            return None\n        # Check pairs_of constraint\n        if k2 in st.pairs_of[k]:\n            return None\n        d1, p1, r1 = st.opts[k][st.place[k]]\n        d2, p2, r2_ = st.opts[k2][st.place[k2]]\n        a = st.opt_by_time[k].get((d2, p2))\n        b = st.opt_by_time[k2].get((d1, p1))\n        if not a or not b:\n            return None\n        # Prefer room-matched options to preserve room quality\n        oa = next((o for o in a if st.opts[k][o][2] == r2_), rng.choice(a))\n        ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n        # Avoid no-op\n        if oa == st.place[k] and ob == st.place[k2]:\n            return None\n        return [(k, oa), (k2, ob)]\n\n    else:\n        # Targeted: pick event with high current placement cost, move to a low-cost option\n        kk = _pick_best_event(5 if n > 5 else n)\n        ok = st.place[kk]\n        if ok is None:\n            return None\n        opts = st.opts[kk]\n        costs = st.ocost[kk]\n        n_opts = len(opts)\n        if n_opts <= 1:\n            return None\n        # Sample 6 options, pick the best (lowest cost)\n        sample_sz = min(6, n_opts)\n        samples = [rng.randrange(n_opts) for _ in range(sample_sz)]\n        o = min(samples, key=lambda x: costs[x])\n        if o == ok:\n            # Pick another random option\n            o = rng.randrange(n_opts)\n            if o == ok:\n                return None\n        return [(kk, o)]\n```"
+ },
+ {
+  "id": 0,
+  "gen": 0,
+  "op": "baseline",
+  "parents": [],
+  "code": "def select_move(st, rng, ctx):\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    k = rng.choice(st.free)\n    r = rng.random()\n    if r < P_MOVE:\n        return [(k, rng.randrange(len(st.opts[k])))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k][(d, p)]\n        return [(k, rng.choice(same))] if len(same) > 1 else None\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n",
+  "fitness": 1.0,
+  "cost": 1.0,
+  "error": null,
+  "thought": "Baseline: random move, room change or time swap."
+ },
+ {
+  "id": 2,
+  "gen": 0,
+  "op": "i1",
+  "parents": [],
+  "thought": "Sample a random event, then choose among a uniform option pick, a same-time room swap, and a guided move to a cheaper option using the placement-cost list; occasionally propose a two-event swap that exchanges rooms at the same time slot, keeping every option reachable while biasing slightly toward lower-cost placements early in the run.",
+  "code": "def select_move(st, rng, ctx):\n    progress = ctx['progress']\n    # Early: more exploration; later: more exploitation\n    P_MOVE = 0.40\n    P_ROOM = 0.15\n    P_SWAP = 0.25\n    P_GUIDED = max(0.10, 0.30 - progress * 0.20)  # 0.30 -> 0.10\n    P_MOVE = 1.0 - P_ROOM - P_SWAP - P_GUIDED  # ~0.40\n\n    k = rng.choice(st.free)\n    r = rng.random()\n\n    if r < P_MOVE:\n        # Uniform random option — keeps every option reachable\n        return [(k, rng.randrange(len(st.opts[k])))]\n\n    if r < P_MOVE + P_ROOM:\n        # Same-time room change (cheap local tweak)\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p))\n        if same and len(same) > 1:\n            return [(k, rng.choice(same))]\n        # Fallback: random option\n        return [(k, rng.randrange(len(st.opts[k])))]\n\n    if r < P_MOVE + P_ROOM + P_SWAP:\n        # Two-event room swap at same time slot\n        k2 = rng.choice(st.free)\n        if k2 == k:\n            return [(k, rng.randrange(len(st.opts[k])))]\n        d1, p1, r1 = st.opts[k][st.place[k]]\n        d2, p2, r2 = st.opts[k2][st.place[k2]]\n        # Try to swap rooms when both events are at the same time\n        if d1 == d2 and p1 == p2 and r1 != r2:\n            a = st.opt_by_time[k].get((d2, p2))\n            b = st.opt_by_time[k2].get((d1, p1))\n            if a and b:\n                oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n                ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n                return [(k, oa), (k2, ob)]\n        # Fallback: random single move\n        return [(k, rng.randrange(len(st.opts[k])))]\n\n    # Guided: pick a lower-cost option if one exists, else random\n    pk = st.place[k]\n    cur_cost = st.ocost[k][pk] if pk is not None else 0\n    n_opts = len(st.opts[k])\n    # Sample a few candidates and pick the best\n    best_o = None\n    best_c = cur_cost + 1\n    for _ in range(3):\n        o = rng.randrange(n_opts)\n        c = st.ocost[k][o]\n        if c < best_c:\n            best_c = c\n            best_o = o\n    if best_o is not None and best_o != pk:\n        return [(k, best_o)]\n    return [(k, rng.randrange(n_opts))]\n",
+  "fitness": 1.0093,
+  "cost": 0.955,
+  "ratio_sum": 16.149232571448255,
+  "n_runs": 16,
+  "breakdown": {
+   "S1_room_rank": 47.2,
+   "S2_over_seats": 39.0,
+   "S3_time_preference": 116.7,
+   "S11_lunch": 1.2,
+   "S14_evening": 13.5,
+   "S15_learned_unavailable": 24.4,
+   "S5_S8_day_over8": 0.0,
+   "S12_runs_of_5": 2.5,
+   "S8_group_gaps": 9.9,
+   "S13_no_free_day": 11.2,
+   "S16_lecture_before_lab": 0.0
+  },
+  "evals_per_call": 1.0,
+  "ops": {
+   "own_1_event": {
+    "share": 0.99,
+    "accept": 0.033,
+    "improve_share": 0.954
+   },
+   "own_2_events": {
+    "share": 0.01,
+    "accept": 0.054,
+    "improve_share": 0.046
+   }
+  },
+  "late_accept": 0.0284,
+  "error": null,
+  "repaired": false,
+  "llm_seconds": 11.3,
+  "seeds": [
+   200000,
+   200001
+  ],
+  "runs": {
+   "2022-1|200000": {
+    "objective": 139.9,
+    "hard": 0,
+    "evals": 526039,
+    "construct_evals": 84251,
+    "construct_objective": 207.0,
+    "calls": 441500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 54.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 83.9,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      436794,
+      14482,
+      481,
+      655.4000000000003
+     ],
+     "own_2_events": [
+      4706,
+      195,
+      8,
+      20.0
+     ]
+    },
+    "late_accept": 0.0296,
+    "error": null
+   },
+   "2022-1|200001": {
+    "objective": 142.3,
+    "hard": 0,
+    "evals": 513540,
+    "construct_evals": 84251,
+    "construct_objective": 244.1,
+    "calls": 429000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 50.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 86.3,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      424384,
+      14376,
+      560,
+      785.199999999999
+     ],
+     "own_2_events": [
+      4616,
+      199,
+      12,
+      32.0
+     ]
+    },
+    "late_accept": 0.0287,
+    "error": null
+   },
+   "2022-2|200000": {
+    "objective": 149.1,
+    "hard": 0,
+    "evals": 527641,
+    "construct_evals": 99326,
+    "construct_objective": 184.1,
+    "calls": 428000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 24.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 97.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      423019,
+      14772,
+      530,
+      787.1999999999995
+     ],
+     "own_2_events": [
+      4981,
+      202,
+      27,
+      58.0
+     ]
+    },
+    "late_accept": 0.0287,
+    "error": null
+   },
+   "2022-2|200001": {
+    "objective": 138.6,
+    "hard": 0,
+    "evals": 527647,
+    "construct_evals": 99326,
+    "construct_objective": 197.4,
+    "calls": 428000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 18.0,
+     "S2_over_seats": 2.0,
+     "S3_time_preference": 94.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 6.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      423299,
+      14702,
+      529,
+      775.0999999999984
+     ],
+     "own_2_events": [
+      4701,
+      242,
+      21,
+      60.0
+     ]
+    },
+    "late_accept": 0.0307,
+    "error": null
+   },
+   "2023-1|200000": {
+    "objective": 273.3,
+    "hard": 0,
+    "evals": 421994,
+    "construct_evals": 98180,
+    "construct_objective": 334.2,
+    "calls": 323500,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 56.0,
+     "S2_over_seats": 13.0,
+     "S3_time_preference": 118.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 12.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      320337,
+      11059,
+      239,
+      324.7
+     ],
+     "own_2_events": [
+      3163,
+      176,
+      2,
+      4.000000000000001
+     ]
+    },
+    "late_accept": 0.0316,
+    "error": null
+   },
+   "2023-1|200001": {
+    "objective": 224.7,
+    "hard": 0,
+    "evals": 528456,
+    "construct_evals": 98180,
+    "construct_objective": 304.2,
+    "calls": 430000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 44.0,
+     "S2_over_seats": 13.0,
+     "S3_time_preference": 116.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 30.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 12.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      425864,
+      15273,
+      451,
+      595.6999999999997
+     ],
+     "own_2_events": [
+      4136,
+      210,
+      13,
+      30.0
+     ]
+    },
+    "late_accept": 0.0315,
+    "error": null
+   },
+   "2023-2|200000": {
+    "objective": 271.9,
+    "hard": 0,
+    "evals": 502083,
+    "construct_evals": 88293,
+    "construct_objective": 337.4,
+    "calls": 413500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 28.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 113.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      409332,
+      14031,
+      468,
+      710.2999999999997
+     ],
+     "own_2_events": [
+      4168,
+      261,
+      17,
+      33.0
+     ]
+    },
+    "late_accept": 0.0283,
+    "error": null
+   },
+   "2023-2|200001": {
+    "objective": 274.3,
+    "hard": 0,
+    "evals": 474089,
+    "construct_evals": 88293,
+    "construct_objective": 412.7,
+    "calls": 385500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 28.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 111.9,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      381651,
+      13111,
+      568,
+      862.800000000001
+     ],
+     "own_2_events": [
+      3849,
+      313,
+      26,
+      53.0
+     ]
+    },
+    "late_accept": 0.0288,
+    "error": null
+   },
+   "2024-1|200000": {
+    "objective": 295.0,
+    "hard": 0,
+    "evals": 495283,
+    "construct_evals": 93977,
+    "construct_objective": 467.8,
+    "calls": 401000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 74.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 144.7,
+     "S11_lunch": 5.0,
+     "S14_evening": 27.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 14.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      397434,
+      11978,
+      488,
+      924.3999999999997
+     ],
+     "own_2_events": [
+      3566,
+      289,
+      21,
+      41.0
+     ]
+    },
+    "late_accept": 0.0267,
+    "error": null
+   },
+   "2024-1|200001": {
+    "objective": 306.6,
+    "hard": 0,
+    "evals": 433253,
+    "construct_evals": 93977,
+    "construct_objective": 428.0,
+    "calls": 339000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 74.0,
+     "S2_over_seats": 14.0,
+     "S3_time_preference": 148.3,
+     "S11_lunch": 5.0,
+     "S14_evening": 15.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 10.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      335986,
+      10933,
+      570,
+      1172.9000000000008
+     ],
+     "own_2_events": [
+      3014,
+      270,
+      18,
+      47.0
+     ]
+    },
+    "late_accept": 0.0262,
+    "error": null
+   },
+   "2024-2|200000": {
+    "objective": 386.9,
+    "hard": 0,
+    "evals": 509224,
+    "construct_evals": 86941,
+    "construct_objective": 406.0,
+    "calls": 422000,
+    "seconds": 20.01,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 34.0,
+     "S2_over_seats": 223.0,
+     "S3_time_preference": 100.7,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      417828,
+      14671,
+      706,
+      949.0999999999996
+     ],
+     "own_2_events": [
+      4172,
+      252,
+      14,
+      28.0
+     ]
+    },
+    "late_accept": 0.0284,
+    "error": null
+   },
+   "2024-2|200001": {
+    "objective": 382.2,
+    "hard": 0,
+    "evals": 509727,
+    "construct_evals": 86941,
+    "construct_objective": 410.6,
+    "calls": 422500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 30.0,
+     "S2_over_seats": 225.0,
+     "S3_time_preference": 102.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      418340,
+      13383,
+      507,
+      677.6999999999999
+     ],
+     "own_2_events": [
+      4160,
+      178,
+      16,
+      29.0
+     ]
+    },
+    "late_accept": 0.0264,
+    "error": null
+   },
+   "2025-1|200000": {
+    "objective": 271.8,
+    "hard": 0,
+    "evals": 516704,
+    "construct_evals": 94924,
+    "construct_objective": 361.5,
+    "calls": 421500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 68.0,
+     "S2_over_seats": 44.0,
+     "S3_time_preference": 135.1,
+     "S11_lunch": 5.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      417141,
+      12259,
+      192,
+      281.69999999999976
+     ],
+     "own_2_events": [
+      4359,
+      137,
+      4,
+      12.0
+     ]
+    },
+    "late_accept": 0.0274,
+    "error": null
+   },
+   "2025-1|200001": {
+    "objective": 283.3,
+    "hard": 0,
+    "evals": 425708,
+    "construct_evals": 94924,
+    "construct_objective": 375.4,
+    "calls": 330500,
+    "seconds": 20.01,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 82.0,
+     "S2_over_seats": 42.0,
+     "S3_time_preference": 128.6,
+     "S11_lunch": 5.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 14.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      326995,
+      10910,
+      282,
+      434.9999999999998
+     ],
+     "own_2_events": [
+      3505,
+      123,
+      7,
+      15.000000000000002
+     ]
+    },
+    "late_accept": 0.0305,
+    "error": null
+   },
+   "2025-2|200000": {
+    "objective": 356.4,
+    "hard": 0,
+    "evals": 499654,
+    "construct_evals": 94369,
+    "construct_objective": 386.3,
+    "calls": 405000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 44.0,
+     "S2_over_seats": 8.0,
+     "S3_time_preference": 146.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 30.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      400801,
+      11782,
+      316,
+      516.4999999999997
+     ],
+     "own_2_events": [
+      4199,
+      249,
+      20,
+      37.0
+     ]
+    },
+    "late_accept": 0.0265,
+    "error": null
+   },
+   "2025-2|200001": {
+    "objective": 355.9,
+    "hard": 0,
+    "evals": 486663,
+    "construct_evals": 94369,
+    "construct_objective": 379.0,
+    "calls": 392000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 48.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 139.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 24.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      388170,
+      11415,
+      330,
+      550.5999999999997
+     ],
+     "own_2_events": [
+      3830,
+      211,
+      18,
+      28.0
+     ]
+    },
+    "late_accept": 0.0249,
+    "error": null
+   }
+  },
+  "prompt": "\nYou design heuristic components for simulated annealing (SA) on a university course timetabling problem.\nEvents (teaching blocks) must each get one option = (day, start period, room). The objective (minimise) is\n1000 x hard violations + weighted soft costs. Hard: clashes of a room, an instructor or a student group, more\nthan 11 periods a day, two sessions of one section on the same day. Soft: room preference, seats, time\npreference of instructors, lunch period, evening periods, days over 8 periods, runs of 5+ periods, idle gaps\nin a group's day, instructors without a free day, a section's lab session (LAB room) before its lecture session\n(Lecture room).\n\nWrite the Python function select_move (in one code block).\n\n* select_move(st, rng, ctx) returns a move: a list of (k, o) pairs, meaning \"put event k at\n  option o\" (one pair = a single move, two pairs = a swap or chain), or None to skip. SA does the acceptance;\n  your function only proposes. It is called many thousands of times per second, so it must be fast (avoid\n  loops over all events on every call; sample instead). Keep every option reachable: SA needs to explore,\n  and a move restricted to \"good-looking\" options gets stuck in a local optimum. The whole run has a fixed\n  CPU time: slower code means fewer moves tried, so speed matters as much as quality; every peek or\n  event_cost call inside select_move takes about as long as a move SA tries.\n\nRead-only state you may use (all indices are ints):\n  st.free            list of movable event indices k\n  st.place[k]        current option index of event k (None while not placed)\n  st.opts[k][o]      (day 0-4, start period 1-13, room index) of option o of event k\n  st.ocost[k][o]     placement cost of option o for event k (room rank, seats, time preference, ...);\n                     st.ocost[k] is a plain list (no numpy methods: use sum(st.ocost[k]), not .sum())\n  st.opt_by_time[k]  dict (day, start) -> list of option indices of event k at that time (different rooms)\n  st.length[k]       number of periods of event k\n  st.ev_i[k]         instructor indices of event k;  st.ev_g[k]  student-group indices of event k\n  st.oi[i][d][t]     how many events instructor i has at day d, period t (t = 1..13); st.og[g][d][t] for\n                     groups; st.orr[r][d][t] for rooms. A value > 1 means a clash.\n  st.hard, st.soft   current hard count and soft cost;  st.penalty = 1000*hard + soft\n  st.pairs_of[k]     events that must not be on the same day as k\nHelper:\n  peek(st, moves)    the change in penalty if `moves` were applied (state unchanged). It costs about as much\n                     time as a move SA tries, so look ahead only if it pays for that time.\n  event_cost(st, k)  how much penalty event k causes where it is now (placement cost plus its share of\n                     clashes, gaps, days over 8 periods, ...): the drop in penalty if it were taken out.\n                     EXPENSIVE: each call costs about as much time as a move SA tries.\n                     Never call event_cost or peek for many events on every select_move call (a loop over\n                     st.free calling event_cost spends ~150 evaluations per move and ruins the search).\n                     For a free, cheap signal use st.ocost[k][st.place[k]] (placement cost of event k now).\nrng is a random.Random; ctx is a dict with 'progress' (0..1 of the budget), 'T' (temperature) and 'best'\n(best penalty so far).\nThe modules math, random, itertools, collections, heapq, bisect, functools are already available (no import\nneeded). No other imports, no file, network or I/O. Never modify st: treat it as read-only.\n\nWhere the baseline's remaining soft cost comes from (mean per run): S3_time_preference 117.9, S1_room_rank 48.8, S2_over_seats 39.6, S15_learned_unavailable 24.4, S14_evening 13.1, S13_no_free_day 8.8, S8_group_gaps 8.1, S12_runs_of_5 2.5, S11_lunch 1.2. The biggest parts are where improvement is possible.\n\nFitness = mean over 16 runs (several timetabling instances and seeds) of (objective with your heuristic) / (objective with the baseline below, same instance, seed and CPU time); lower is better, 1.0 = as good as the baseline. Every heuristic starts from the same greedy initial timetable, then simulated annealing runs with its select_move. The baseline's select_move:\n```python\ndef select_move(st, rng, ctx):\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    k = rng.choice(st.free)\n    r = rng.random()\n    if r < P_MOVE:\n        return [(k, rng.randrange(len(st.opts[k])))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k][(d, p)]\n        return [(k, rng.choice(same))] if len(same) > 1 else None\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n```\n\nDesign a new heuristic that should beat the baseline.",
+  "reply": "{Sample a random event, then choose among a uniform option pick, a same-time room swap, and a guided move to a cheaper option using the placement-cost list; occasionally propose a two-event swap that exchanges rooms at the same time slot, keeping every option reachable while biasing slightly toward lower-cost placements early in the run.}\n```python\ndef select_move(st, rng, ctx):\n    progress = ctx['progress']\n    # Early: more exploration; later: more exploitation\n    P_MOVE = 0.40\n    P_ROOM = 0.15\n    P_SWAP = 0.25\n    P_GUIDED = max(0.10, 0.30 - progress * 0.20)  # 0.30 -> 0.10\n    P_MOVE = 1.0 - P_ROOM - P_SWAP - P_GUIDED  # ~0.40\n\n    k = rng.choice(st.free)\n    r = rng.random()\n\n    if r < P_MOVE:\n        # Uniform random option — keeps every option reachable\n        return [(k, rng.randrange(len(st.opts[k])))]\n\n    if r < P_MOVE + P_ROOM:\n        # Same-time room change (cheap local tweak)\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p))\n        if same and len(same) > 1:\n            return [(k, rng.choice(same))]\n        # Fallback: random option\n        return [(k, rng.randrange(len(st.opts[k])))]\n\n    if r < P_MOVE + P_ROOM + P_SWAP:\n        # Two-event room swap at same time slot\n        k2 = rng.choice(st.free)\n        if k2 == k:\n            return [(k, rng.randrange(len(st.opts[k])))]\n        d1, p1, r1 = st.opts[k][st.place[k]]\n        d2, p2, r2 = st.opts[k2][st.place[k2]]\n        # Try to swap rooms when both events are at the same time\n        if d1 == d2 and p1 == p2 and r1 != r2:\n            a = st.opt_by_time[k].get((d2, p2))\n            b = st.opt_by_time[k2].get((d1, p1))\n            if a and b:\n                oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n                ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n                return [(k, oa), (k2, ob)]\n        # Fallback: random single move\n        return [(k, rng.randrange(len(st.opts[k])))]\n\n    # Guided: pick a lower-cost option if one exists, else random\n    pk = st.place[k]\n    cur_cost = st.ocost[k][pk] if pk is not None else 0\n    n_opts = len(st.opts[k])\n    # Sample a few candidates and pick the best\n    best_o = None\n    best_c = cur_cost + 1\n    for _ in range(3):\n        o = rng.randrange(n_opts)\n        c = st.ocost[k][o]\n        if c < best_c:\n            best_c = c\n            best_o = o\n    if best_o is not None and best_o != pk:\n        return [(k, best_o)]\n    return [(k, rng.randrange(n_opts))]\n```"
+ },
+ {
+  "id": 3,
+  "gen": 0,
+  "op": "i1",
+  "parents": [],
+  "thought": "The heuristic adapts its move-mix to the annealing phase: early on it mixes uniform relocations with time-preserving room swaps to explore the room/time space, while later it biases relocations toward cheaper options (a cheap weighted sample) and uses a greedy 2-opt swap that tries to reduce the summed placement cost, all without any expensive event_cost or peek calls inside the proposal loop.",
+  "code": "def select_move(st, rng, ctx):\n    prog = ctx.get('progress', 0.0)\n    T = ctx.get('T', 1.0)\n    # Shift probabilities: early = more swap, late = more relocation\n    p_swap = 0.25 * (1.0 - prog) + 0.05  # 0.25 -> 0.05\n    # Early: mostly uniform random options; Late: biased toward cheaper\n    p_b = min(1.0, 0.2 + 0.5 * prog)\n\n    r = rng.random()\n    if r < p_swap:\n        # 2-opt swap: two events, try to swap their (day,period) slots\n        k1 = rng.choice(st.free)\n        k2 = rng.choice(st.free)\n        if k1 == k2:\n            return None\n        # Swap requires same length for clean clash-free swap, but we can also allow\n        d1, p1, r1 = st.opts[k1][st.place[k1]]\n        d2, p2, r2 = st.opts[k2][st.place[k2]]\n        # Look for option of k1 at (d2, p2) and k2 at (d1, p1)\n        a = st.opt_by_time[k1].get((d2, p2))\n        b = st.opt_by_time[k2].get((d1, p1))\n        if not a or not b:\n            return None\n        # Prefer the option with the matching room if available, else random\n        oa = a[rng.randrange(len(a))]\n        ob = b[rng.randrange(len(b))]\n        # Cheap check: does the swap reduce placement cost?\n        c_new = st.ocost[k1][oa] + st.ocost[k2][ob]\n        c_old = st.ocost[k1][st.place[k1]] + st.ocost[k2][st.place[k2]]\n        # Accept swap if it improves placement cost or with a small random chance\n        if c_new <= c_old or rng.random() < 0.3:\n            return [(k1, oa), (k2, ob)]\n        # Otherwise fall through to a random relocation\n        return None\n\n    # Relocation move\n    k = rng.choice(st.free)\n    n_opts = len(st.opts[k])\n    if n_opts == 0:\n        return None\n\n    if rng.random() < p_b:\n        # Biased sampling: prefer lower ocost\n        costs = st.ocost[k]\n        # Find min cost for a simple exponential-like bias (cheap)\n        min_c = min(costs)\n        # Use a simple weighted choice: sample a random threshold between min and max\n        max_c = max(costs)\n        if max_c == min_c:\n            o = rng.randrange(n_opts)\n        else:\n            # Exponential weighting: probability ~ exp(-cost * scale)\n            # Use a simple trick: sample two and keep the better one (tournament of 2)\n            o1 = rng.randrange(n_opts)\n            o2 = rng.randrange(n_opts)\n            o = o1 if costs[o1] <= costs[o2] else o2\n    else:\n        o = rng.randrange(n_opts)\n\n    # Avoid no-op: same option as current\n    if st.place[k] is not None and o == st.place[k]:\n        # Re-sample once\n        o = rng.randrange(n_opts)\n        if o == st.place[k]:\n            return None\n\n    return [(k, o)]\n",
+  "fitness": 1.0355,
+  "cost": 1.235,
+  "ratio_sum": 16.567342519743686,
+  "n_runs": 16,
+  "breakdown": {
+   "S1_room_rank": 54.9,
+   "S2_over_seats": 39.7,
+   "S3_time_preference": 116.6,
+   "S11_lunch": 0.6,
+   "S14_evening": 14.6,
+   "S15_learned_unavailable": 26.2,
+   "S5_S8_day_over8": 0.0,
+   "S12_runs_of_5": 3.8,
+   "S8_group_gaps": 8.5,
+   "S13_no_free_day": 7.5,
+   "S16_lecture_before_lab": 0.0
+  },
+  "evals_per_call": 0.88,
+  "ops": {
+   "own_1_event": {
+    "share": 0.935,
+    "accept": 0.005,
+    "improve_share": 0.924
+   },
+   "own_2_events": {
+    "share": 0.065,
+    "accept": 0.006,
+    "improve_share": 0.076
+   }
+  },
+  "late_accept": 0.0034,
+  "error": null,
+  "repaired": false,
+  "llm_seconds": 17.1,
+  "seeds": [
+   200000,
+   200001
+  ],
+  "runs": {
+   "2022-1|200000": {
+    "objective": 152.3,
+    "hard": 0,
+    "evals": 309413,
+    "construct_evals": 84251,
+    "construct_objective": 207.0,
+    "calls": 260500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 64.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 86.3,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      208753,
+      1613,
+      250,
+      262.10000000000014
+     ],
+     "own_2_events": [
+      16124,
+      110,
+      7,
+      9.4
+     ]
+    },
+    "late_accept": 0.0066,
+    "error": null
+   },
+   "2022-1|200001": {
+    "objective": 141.3,
+    "hard": 0,
+    "evals": 426431,
+    "construct_evals": 84251,
+    "construct_objective": 244.1,
+    "calls": 391000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 56.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 83.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      319977,
+      2265,
+      303,
+      352.90000000000003
+     ],
+     "own_2_events": [
+      21912,
+      120,
+      11,
+      24.3
+     ]
+    },
+    "late_accept": 0.0053,
+    "error": null
+   },
+   "2022-2|200000": {
+    "objective": 144.6,
+    "hard": 0,
+    "evals": 370044,
+    "construct_evals": 99326,
+    "construct_objective": 184.1,
+    "calls": 308000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 30.0,
+     "S2_over_seats": 9.0,
+     "S3_time_preference": 97.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      253085,
+      1388,
+      254,
+      263.40000000000015
+     ],
+     "own_2_events": [
+      17333,
+      128,
+      10,
+      15.6
+     ]
+    },
+    "late_accept": 0.0036,
+    "error": null
+   },
+   "2022-2|200001": {
+    "objective": 146.3,
+    "hard": 0,
+    "evals": 429220,
+    "construct_evals": 99326,
+    "construct_objective": 197.4,
+    "calls": 376500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 22.0,
+     "S2_over_seats": 2.0,
+     "S3_time_preference": 98.1,
+     "S11_lunch": 0.0,
+     "S14_evening": 6.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      308121,
+      1723,
+      308,
+      356.0999999999995
+     ],
+     "own_2_events": [
+      21462,
+      156,
+      17,
+      28.299999999999997
+     ]
+    },
+    "late_accept": 0.0033,
+    "error": null
+   },
+   "2023-1|200000": {
+    "objective": 235.7,
+    "hard": 0,
+    "evals": 428734,
+    "construct_evals": 98180,
+    "construct_objective": 334.2,
+    "calls": 377500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 48.0,
+     "S2_over_seats": 21.0,
+     "S3_time_preference": 120.9,
+     "S11_lunch": 0.0,
+     "S14_evening": 30.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      308582,
+      1683,
+      207,
+      276.1999999999999
+     ],
+     "own_2_events": [
+      21667,
+      141,
+      9,
+      17.5
+     ]
+    },
+    "late_accept": 0.004,
+    "error": null
+   },
+   "2023-1|200001": {
+    "objective": 226.2,
+    "hard": 0,
+    "evals": 435181,
+    "construct_evals": 98180,
+    "construct_objective": 304.2,
+    "calls": 385000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 38.0,
+     "S2_over_seats": 20.0,
+     "S3_time_preference": 116.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 30.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 12.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      21441,
+      140,
+      12,
+      17.500000000000004
+     ],
+     "own_1_event": [
+      315263,
+      1638,
+      226,
+      237.8
+     ]
+    },
+    "late_accept": 0.004,
+    "error": null
+   },
+   "2023-2|200000": {
+    "objective": 298.0,
+    "hard": 0,
+    "evals": 293258,
+    "construct_evals": 88293,
+    "construct_objective": 337.4,
+    "calls": 234000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 56.0,
+     "S2_over_seats": 6.0,
+     "S3_time_preference": 115.8,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      191083,
+      948,
+      193,
+      209.39999999999984
+     ],
+     "own_2_events": [
+      13604,
+      92,
+      10,
+      8.3
+     ]
+    },
+    "late_accept": 0.0034,
+    "error": null
+   },
+   "2023-2|200001": {
+    "objective": 285.5,
+    "hard": 0,
+    "evals": 365273,
+    "construct_evals": 88293,
+    "construct_objective": 412.7,
+    "calls": 314500,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 38.0,
+     "S2_over_seats": 6.0,
+     "S3_time_preference": 115.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 6.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      259422,
+      1291,
+      230,
+      266.5
+     ],
+     "own_2_events": [
+      17286,
+      117,
+      19,
+      39.800000000000004
+     ]
+    },
+    "late_accept": 0.0031,
+    "error": null
+   },
+   "2024-1|200000": {
+    "objective": 307.8,
+    "hard": 0,
+    "evals": 415810,
+    "construct_evals": 93977,
+    "construct_objective": 467.8,
+    "calls": 367500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 94.0,
+     "S2_over_seats": 4.0,
+     "S3_time_preference": 141.2,
+     "S11_lunch": 5.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 5.0,
+     "S8_group_gaps": 14.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      300437,
+      1141,
+      258,
+      380.09999999999945
+     ],
+     "own_2_events": [
+      21105,
+      91,
+      14,
+      57.80000000000001
+     ]
+    },
+    "late_accept": 0.0023,
+    "error": null
+   },
+   "2024-1|200001": {
+    "objective": 305.6,
+    "hard": 0,
+    "evals": 410986,
+    "construct_evals": 93977,
+    "construct_objective": 428.0,
+    "calls": 362000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 86.0,
+     "S2_over_seats": 13.0,
+     "S3_time_preference": 144.1,
+     "S11_lunch": 5.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 5.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      296247,
+      1301,
+      269,
+      506.0999999999995
+     ],
+     "own_2_events": [
+      20474,
+      101,
+      22,
+      44.2
+     ]
+    },
+    "late_accept": 0.0022,
+    "error": null
+   },
+   "2024-2|200000": {
+    "objective": 400.6,
+    "hard": 0,
+    "evals": 417157,
+    "construct_evals": 86941,
+    "construct_objective": 406.0,
+    "calls": 376500,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 44.0,
+     "S2_over_seats": 225.0,
+     "S3_time_preference": 102.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      21775,
+      166,
+      16,
+      20.3
+     ],
+     "own_1_event": [
+      308182,
+      1540,
+      285,
+      307.99999999999966
+     ]
+    },
+    "late_accept": 0.0032,
+    "error": null
+   },
+   "2024-2|200001": {
+    "objective": 390.4,
+    "hard": 0,
+    "evals": 420230,
+    "construct_evals": 86941,
+    "construct_objective": 410.6,
+    "calls": 380500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 40.0,
+     "S2_over_seats": 224.0,
+     "S3_time_preference": 101.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      311360,
+      1310,
+      214,
+      206.50000000000014
+     ],
+     "own_2_events": [
+      21648,
+      155,
+      8,
+      12.399999999999999
+     ]
+    },
+    "late_accept": 0.0026,
+    "error": null
+   },
+   "2025-1|200000": {
+    "objective": 309.9,
+    "hard": 0,
+    "evals": 422825,
+    "construct_evals": 94924,
+    "construct_objective": 361.5,
+    "calls": 375500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 70.0,
+     "S2_over_seats": 43.0,
+     "S3_time_preference": 135.1,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 14.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      306901,
+      922,
+      96,
+      116.60000000000002
+     ],
+     "own_2_events": [
+      20733,
+      140,
+      3,
+      4.1000000000000005
+     ]
+    },
+    "late_accept": 0.0024,
+    "error": null
+   },
+   "2025-1|200001": {
+    "objective": 302.8,
+    "hard": 0,
+    "evals": 422737,
+    "construct_evals": 94924,
+    "construct_objective": 375.4,
+    "calls": 374500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 84.0,
+     "S2_over_seats": 44.0,
+     "S3_time_preference": 124.9,
+     "S11_lunch": 0.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      306669,
+      1247,
+      169,
+      227.10000000000008
+     ],
+     "own_2_events": [
+      20881,
+      162,
+      13,
+      21.900000000000002
+     ]
+    },
+    "late_accept": 0.003,
+    "error": null
+   },
+   "2025-2|200000": {
+    "objective": 363.5,
+    "hard": 0,
+    "evals": 246972,
+    "construct_evals": 94369,
+    "construct_objective": 386.3,
+    "calls": 174000,
+    "seconds": 20.06,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 56.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 143.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 26.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      10080,
+      52,
+      3,
+      11.0
+     ],
+     "own_1_event": [
+      142257,
+      496,
+      76,
+      101.40000000000003
+     ]
+    },
+    "late_accept": 0.0025,
+    "error": null
+   },
+   "2025-2|200001": {
+    "objective": 349.6,
+    "hard": 0,
+    "evals": 414549,
+    "construct_evals": 94369,
+    "construct_objective": 379.0,
+    "calls": 365000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 52.0,
+     "S2_over_seats": 8.0,
+     "S3_time_preference": 139.7,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 16.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      298859,
+      1120,
+      167,
+      176.00000000000003
+     ],
+     "own_2_events": [
+      21047,
+      102,
+      8,
+      16.7
+     ]
+    },
+    "late_accept": 0.0024,
+    "error": null
+   }
+  },
+  "prompt": "\nYou design heuristic components for simulated annealing (SA) on a university course timetabling problem.\nEvents (teaching blocks) must each get one option = (day, start period, room). The objective (minimise) is\n1000 x hard violations + weighted soft costs. Hard: clashes of a room, an instructor or a student group, more\nthan 11 periods a day, two sessions of one section on the same day. Soft: room preference, seats, time\npreference of instructors, lunch period, evening periods, days over 8 periods, runs of 5+ periods, idle gaps\nin a group's day, instructors without a free day, a section's lab session (LAB room) before its lecture session\n(Lecture room).\n\nWrite the Python function select_move (in one code block).\n\n* select_move(st, rng, ctx) returns a move: a list of (k, o) pairs, meaning \"put event k at\n  option o\" (one pair = a single move, two pairs = a swap or chain), or None to skip. SA does the acceptance;\n  your function only proposes. It is called many thousands of times per second, so it must be fast (avoid\n  loops over all events on every call; sample instead). Keep every option reachable: SA needs to explore,\n  and a move restricted to \"good-looking\" options gets stuck in a local optimum. The whole run has a fixed\n  CPU time: slower code means fewer moves tried, so speed matters as much as quality; every peek or\n  event_cost call inside select_move takes about as long as a move SA tries.\n\nRead-only state you may use (all indices are ints):\n  st.free            list of movable event indices k\n  st.place[k]        current option index of event k (None while not placed)\n  st.opts[k][o]      (day 0-4, start period 1-13, room index) of option o of event k\n  st.ocost[k][o]     placement cost of option o for event k (room rank, seats, time preference, ...);\n                     st.ocost[k] is a plain list (no numpy methods: use sum(st.ocost[k]), not .sum())\n  st.opt_by_time[k]  dict (day, start) -> list of option indices of event k at that time (different rooms)\n  st.length[k]       number of periods of event k\n  st.ev_i[k]         instructor indices of event k;  st.ev_g[k]  student-group indices of event k\n  st.oi[i][d][t]     how many events instructor i has at day d, period t (t = 1..13); st.og[g][d][t] for\n                     groups; st.orr[r][d][t] for rooms. A value > 1 means a clash.\n  st.hard, st.soft   current hard count and soft cost;  st.penalty = 1000*hard + soft\n  st.pairs_of[k]     events that must not be on the same day as k\nHelper:\n  peek(st, moves)    the change in penalty if `moves` were applied (state unchanged). It costs about as much\n                     time as a move SA tries, so look ahead only if it pays for that time.\n  event_cost(st, k)  how much penalty event k causes where it is now (placement cost plus its share of\n                     clashes, gaps, days over 8 periods, ...): the drop in penalty if it were taken out.\n                     EXPENSIVE: each call costs about as much time as a move SA tries.\n                     Never call event_cost or peek for many events on every select_move call (a loop over\n                     st.free calling event_cost spends ~150 evaluations per move and ruins the search).\n                     For a free, cheap signal use st.ocost[k][st.place[k]] (placement cost of event k now).\nrng is a random.Random; ctx is a dict with 'progress' (0..1 of the budget), 'T' (temperature) and 'best'\n(best penalty so far).\nThe modules math, random, itertools, collections, heapq, bisect, functools are already available (no import\nneeded). No other imports, no file, network or I/O. Never modify st: treat it as read-only.\n\nWhere the baseline's remaining soft cost comes from (mean per run): S3_time_preference 117.9, S1_room_rank 48.8, S2_over_seats 39.6, S15_learned_unavailable 24.4, S14_evening 13.1, S13_no_free_day 8.8, S8_group_gaps 8.1, S12_runs_of_5 2.5, S11_lunch 1.2. The biggest parts are where improvement is possible.\n\nFitness = mean over 16 runs (several timetabling instances and seeds) of (objective with your heuristic) / (objective with the baseline below, same instance, seed and CPU time); lower is better, 1.0 = as good as the baseline. Every heuristic starts from the same greedy initial timetable, then simulated annealing runs with its select_move. The baseline's select_move:\n```python\ndef select_move(st, rng, ctx):\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    k = rng.choice(st.free)\n    r = rng.random()\n    if r < P_MOVE:\n        return [(k, rng.randrange(len(st.opts[k])))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k][(d, p)]\n        return [(k, rng.choice(same))] if len(same) > 1 else None\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n```\n\nDesign a new heuristic that should beat the baseline.",
+  "reply": "{The heuristic adapts its move-mix to the annealing phase: early on it mixes uniform relocations with time-preserving room swaps to explore the room/time space, while later it biases relocations toward cheaper options (a cheap weighted sample) and uses a greedy 2-opt swap that tries to reduce the summed placement cost, all without any expensive event_cost or peek calls inside the proposal loop.}\n\n```python\ndef select_move(st, rng, ctx):\n    prog = ctx.get('progress', 0.0)\n    T = ctx.get('T', 1.0)\n    # Shift probabilities: early = more swap, late = more relocation\n    p_swap = 0.25 * (1.0 - prog) + 0.05  # 0.25 -> 0.05\n    # Early: mostly uniform random options; Late: biased toward cheaper\n    p_b = min(1.0, 0.2 + 0.5 * prog)\n\n    r = rng.random()\n    if r < p_swap:\n        # 2-opt swap: two events, try to swap their (day,period) slots\n        k1 = rng.choice(st.free)\n        k2 = rng.choice(st.free)\n        if k1 == k2:\n            return None\n        # Swap requires same length for clean clash-free swap, but we can also allow\n        d1, p1, r1 = st.opts[k1][st.place[k1]]\n        d2, p2, r2 = st.opts[k2][st.place[k2]]\n        # Look for option of k1 at (d2, p2) and k2 at (d1, p1)\n        a = st.opt_by_time[k1].get((d2, p2))\n        b = st.opt_by_time[k2].get((d1, p1))\n        if not a or not b:\n            return None\n        # Prefer the option with the matching room if available, else random\n        oa = a[rng.randrange(len(a))]\n        ob = b[rng.randrange(len(b))]\n        # Cheap check: does the swap reduce placement cost?\n        c_new = st.ocost[k1][oa] + st.ocost[k2][ob]\n        c_old = st.ocost[k1][st.place[k1]] + st.ocost[k2][st.place[k2]]\n        # Accept swap if it improves placement cost or with a small random chance\n        if c_new <= c_old or rng.random() < 0.3:\n            return [(k1, oa), (k2, ob)]\n        # Otherwise fall through to a random relocation\n        return None\n\n    # Relocation move\n    k = rng.choice(st.free)\n    n_opts = len(st.opts[k])\n    if n_opts == 0:\n        return None\n\n    if rng.random() < p_b:\n        # Biased sampling: prefer lower ocost\n        costs = st.ocost[k]\n        # Find min cost for a simple exponential-like bias (cheap)\n        min_c = min(costs)\n        # Use a simple weighted choice: sample a random threshold between min and max\n        max_c = max(costs)\n        if max_c == min_c:\n            o = rng.randrange(n_opts)\n        else:\n            # Exponential weighting: probability ~ exp(-cost * scale)\n            # Use a simple trick: sample two and keep the better one (tournament of 2)\n            o1 = rng.randrange(n_opts)\n            o2 = rng.randrange(n_opts)\n            o = o1 if costs[o1] <= costs[o2] else o2\n    else:\n        o = rng.randrange(n_opts)\n\n    # Avoid no-op: same option as current\n    if st.place[k] is not None and o == st.place[k]:\n        # Re-sample once\n        o = rng.randrange(n_opts)\n        if o == st.place[k]:\n            return None\n\n    return [(k, o)]\n```"
+ },
+ {
+  "id": 4,
+  "gen": 0,
+  "op": "i1",
+  "parents": [],
+  "thought": "Propose event relocations and room changes using a temperature-weighted softmax over placement costs to exploit the dominant time-preference and room-rank soft costs, with occasional swaps and random restarts to preserve global exploration.",
+  "code": "import math\n\ndef select_move(st, rng, ctx):\n    T = max(ctx.get('T', 1.0), 1e-6)\n    progress = ctx.get('progress', 0.0)\n    \n    k = rng.choice(st.free)\n    n_opts = len(st.opts[k])\n    if n_opts == 0:\n        return None\n    \n    r = rng.random()\n    \n    # 1. Room change (20% probability) - cheap, keeps time, targets room rank/seats\n    if r < 0.20:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p), [])\n        if len(same) > 1:\n            # Softmax selection over room costs within same time slot\n            costs = [st.ocost[k][o] for o in same]\n            min_c = min(costs)\n            # Scale T for local room preference\n            local_T = max(T / 2.0, 1e-6)\n            weights = [math.exp(-(c - min_c) / local_T) for c in costs]\n            s = sum(weights)\n            if s > 0:\n                u = rng.random() * s\n                cum = 0.0\n                for i, w in enumerate(weights):\n                    cum += w\n                    if u <= cum:\n                        return [(k, same[i])]\n        return None\n\n    # 2. Swap (10% probability) - targets hard clashes and instructor/group conflicts\n    if r < 0.30:\n        # Bias towards swapping events with high current cost\n        k2 = rng.choice(st.free)\n        if k2 == k or st.length[k2] != st.length[k]:\n            return None\n        d1, p1, r1 = st.opts[k][st.place[k]]\n        d2, p2, r2 = st.opts[k2][st.place[k2]]\n        a = st.opt_by_time[k].get((d2, p2))\n        b = st.opt_by_time[k2].get((d1, p1))\n        if not a or not b:\n            return None\n        oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n        ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n        return [(k, oa), (k2, ob)]\n\n    # 3. Relocation (70% probability) - main driver for time preference and soft costs\n    # Softmax selection over all options, biased by T\n    # For speed, we avoid a full loop if possible, but n_opts is typically small (< 50)\n    costs = st.ocost[k]\n    min_c = min(costs) if costs else 0\n    \n    # As progress increases, we want to be more greedy (lower effective T)\n    # But SA handles acceptance, so proposal should remain diverse.\n    # However, using T in proposal helps escape deep local minima in early stages.\n    effective_T = T * (1.0 - 0.5 * progress)\n    effective_T = max(effective_T, 1e-6)\n    \n    weights = [math.exp(-(c - min_c) / effective_T) for c in costs]\n    s = sum(weights)\n    if s <= 0:\n        return [(k, rng.randrange(n_opts))]\n    \n    u = rng.random() * s\n    cum = 0.0\n    for i, w in enumerate(weights):\n        cum += w\n        if u <= cum:\n            return [(k, i)]\n            \n    # Fallback\n    return [(k, rng.randrange(n_opts))]\n",
+  "fitness": 1.0486,
+  "cost": 2.034,
+  "ratio_sum": 16.777520970975335,
+  "n_runs": 16,
+  "breakdown": {
+   "S1_room_rank": 47.1,
+   "S2_over_seats": 39.9,
+   "S3_time_preference": 114.9,
+   "S11_lunch": 0.6,
+   "S14_evening": 14.4,
+   "S15_learned_unavailable": 28.1,
+   "S5_S8_day_over8": 0.0,
+   "S12_runs_of_5": 1.9,
+   "S8_group_gaps": 11.5,
+   "S13_no_free_day": 16.2,
+   "S16_lecture_before_lab": 0.6
+  },
+  "evals_per_call": 0.96,
+  "ops": {
+   "own_1_event": {
+    "share": 0.937,
+    "accept": 0.256,
+    "improve_share": 0.977
+   },
+   "own_2_events": {
+    "share": 0.063,
+    "accept": 0.015,
+    "improve_share": 0.023
+   }
+  },
+  "late_accept": 0.2532,
+  "error": null,
+  "repaired": false,
+  "llm_seconds": 17.0,
+  "seeds": [
+   200000,
+   200001
+  ],
+  "runs": {
+   "2022-1|200000": {
+    "objective": 142.8,
+    "hard": 0,
+    "evals": 234966,
+    "construct_evals": 84251,
+    "construct_objective": 207.0,
+    "calls": 156000,
+    "seconds": 20.07,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 60.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 80.9,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 2.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      140445,
+      37941,
+      323,
+      340.70000000000005
+     ],
+     "own_2_events": [
+      9937,
+      171,
+      4,
+      6.499999999999998
+     ]
+    },
+    "late_accept": 0.2648,
+    "error": null
+   },
+   "2022-1|200001": {
+    "objective": 144.0,
+    "hard": 0,
+    "evals": 237334,
+    "construct_evals": 84251,
+    "construct_objective": 244.1,
+    "calls": 158500,
+    "seconds": 20.06,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 46.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 86.1,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 12.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      142734,
+      40311,
+      369,
+      410.4000000000002
+     ],
+     "own_2_events": [
+      10017,
+      153,
+      2,
+      1.5000000000000004
+     ]
+    },
+    "late_accept": 0.2782,
+    "error": null
+   },
+   "2022-2|200000": {
+    "objective": 148.7,
+    "hard": 0,
+    "evals": 242189,
+    "construct_evals": 99326,
+    "construct_objective": 184.1,
+    "calls": 145000,
+    "seconds": 20.06,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 24.0,
+     "S2_over_seats": 0.0,
+     "S3_time_preference": 96.7,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      130562,
+      33319,
+      324,
+      367.60000000000014
+     ],
+     "own_2_events": [
+      11956,
+      151,
+      5,
+      4.800000000000001
+     ]
+    },
+    "late_accept": 0.2435,
+    "error": null
+   },
+   "2022-2|200001": {
+    "objective": 148.2,
+    "hard": 0,
+    "evals": 245055,
+    "construct_evals": 99326,
+    "construct_objective": 197.4,
+    "calls": 148000,
+    "seconds": 20.05,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 18.0,
+     "S2_over_seats": 2.0,
+     "S3_time_preference": 96.1,
+     "S11_lunch": 0.0,
+     "S14_evening": 6.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      133305,
+      34092,
+      300,
+      323.8000000000001
+     ],
+     "own_2_events": [
+      12082,
+      154,
+      12,
+      19.9
+     ]
+    },
+    "late_accept": 0.2439,
+    "error": null
+   },
+   "2023-1|200000": {
+    "objective": 293.6,
+    "hard": 0,
+    "evals": 249097,
+    "construct_evals": 98180,
+    "construct_objective": 334.2,
+    "calls": 157000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 50.0,
+     "S2_over_seats": 21.0,
+     "S3_time_preference": 119.7,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 5.0,
+     "S8_group_gaps": 14.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 10.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      141531,
+      36618,
+      254,
+      261.59999999999974
+     ],
+     "own_2_events": [
+      9050,
+      143,
+      0,
+      0.0
+     ]
+    },
+    "late_accept": 0.2574,
+    "error": null
+   },
+   "2023-1|200001": {
+    "objective": 224.8,
+    "hard": 0,
+    "evals": 251438,
+    "construct_evals": 98180,
+    "construct_objective": 304.2,
+    "calls": 159500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 40.0,
+     "S2_over_seats": 21.0,
+     "S3_time_preference": 113.8,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 20.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      143587,
+      41044,
+      309,
+      319.5999999999995
+     ],
+     "own_2_events": [
+      9354,
+      123,
+      4,
+      14.499999999999998
+     ]
+    },
+    "late_accept": 0.2885,
+    "error": null
+   },
+   "2023-2|200000": {
+    "objective": 276.7,
+    "hard": 0,
+    "evals": 239835,
+    "construct_evals": 88293,
+    "construct_objective": 337.4,
+    "calls": 158000,
+    "seconds": 20.07,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 28.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 114.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 0.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      142222,
+      34871,
+      225,
+      275.7999999999996
+     ],
+     "own_2_events": [
+      9003,
+      131,
+      4,
+      2.9999999999999996
+     ]
+    },
+    "late_accept": 0.2474,
+    "error": null
+   },
+   "2023-2|200001": {
+    "objective": 276.3,
+    "hard": 0,
+    "evals": 216349,
+    "construct_evals": 88293,
+    "construct_objective": 412.7,
+    "calls": 133500,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 28.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 115.0,
+     "S11_lunch": 0.0,
+     "S14_evening": 3.0,
+     "S15_learned_unavailable": 120.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 0.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      7600,
+      115,
+      5,
+      5.499999999999997
+     ],
+     "own_1_event": [
+      120150,
+      29518,
+      248,
+      393.1999999999996
+     ]
+    },
+    "late_accept": 0.2483,
+    "error": null
+   },
+   "2024-1|200000": {
+    "objective": 348.4,
+    "hard": 0,
+    "evals": 182779,
+    "construct_evals": 93977,
+    "construct_objective": 467.8,
+    "calls": 93000,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 74.0,
+     "S2_over_seats": 9.0,
+     "S3_time_preference": 135.1,
+     "S11_lunch": 5.0,
+     "S14_evening": 30.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 5.0,
+     "S8_group_gaps": 30.0,
+     "S13_no_free_day": 60.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      83640,
+      19334,
+      198,
+      301.79999999999967
+     ],
+     "own_2_events": [
+      4841,
+      92,
+      2,
+      25.900000000000002
+     ]
+    },
+    "late_accept": 0.2397,
+    "error": null
+   },
+   "2024-1|200001": {
+    "objective": 321.6,
+    "hard": 0,
+    "evals": 216735,
+    "construct_evals": 93977,
+    "construct_objective": 428.0,
+    "calls": 128500,
+    "seconds": 20.07,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 86.0,
+     "S2_over_seats": 7.0,
+     "S3_time_preference": 137.5,
+     "S11_lunch": 5.0,
+     "S14_evening": 30.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 16.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      115641,
+      24887,
+      367,
+      628.1999999999995
+     ],
+     "own_2_events": [
+      6793,
+      103,
+      6,
+      12.0
+     ]
+    },
+    "late_accept": 0.2168,
+    "error": null
+   },
+   "2024-2|200000": {
+    "objective": 384.7,
+    "hard": 0,
+    "evals": 241713,
+    "construct_evals": 86941,
+    "construct_objective": 406.0,
+    "calls": 162000,
+    "seconds": 20.05,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 32.0,
+     "S2_over_seats": 225.0,
+     "S3_time_preference": 98.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 8.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_2_events": [
+      9145,
+      155,
+      3,
+      3.2
+     ],
+     "own_1_event": [
+      145307,
+      36251,
+      378,
+      440.6999999999996
+     ]
+    },
+    "late_accept": 0.2523,
+    "error": null
+   },
+   "2024-2|200001": {
+    "objective": 377.8,
+    "hard": 0,
+    "evals": 237671,
+    "construct_evals": 86941,
+    "construct_objective": 410.6,
+    "calls": 158000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 28.0,
+     "S2_over_seats": 227.0,
+     "S3_time_preference": 97.5,
+     "S11_lunch": 0.0,
+     "S14_evening": 21.0,
+     "S15_learned_unavailable": 0.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 4.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      141715,
+      35995,
+      236,
+      247.5
+     ],
+     "own_2_events": [
+      8698,
+      130,
+      3,
+      3.5999999999999996
+     ]
+    },
+    "late_accept": 0.2555,
+    "error": null
+   },
+   "2025-1|200000": {
+    "objective": 305.1,
+    "hard": 0,
+    "evals": 247833,
+    "construct_evals": 94924,
+    "construct_objective": 361.5,
+    "calls": 160000,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 76.0,
+     "S2_over_seats": 43.0,
+     "S3_time_preference": 132.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 6.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      143977,
+      38569,
+      86,
+      109.80000000000005
+     ],
+     "own_2_events": [
+      8624,
+      123,
+      0,
+      0.0
+     ]
+    },
+    "late_accept": 0.2631,
+    "error": null
+   },
+   "2025-1|200001": {
+    "objective": 317.5,
+    "hard": 0,
+    "evals": 183051,
+    "construct_evals": 94924,
+    "construct_objective": 375.4,
+    "calls": 92000,
+    "seconds": 20.04,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 82.0,
+     "S2_over_seats": 44.0,
+     "S3_time_preference": 127.6,
+     "S11_lunch": 0.0,
+     "S14_evening": 12.0,
+     "S15_learned_unavailable": 30.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 0.0,
+     "S8_group_gaps": 22.0,
+     "S13_no_free_day": 0.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      82865,
+      21274,
+      77,
+      118.59999999999998
+     ],
+     "own_2_events": [
+      4937,
+      90,
+      1,
+      8.881784197001252e-16
+     ]
+    },
+    "late_accept": 0.2527,
+    "error": null
+   },
+   "2025-2|200000": {
+    "objective": 343.9,
+    "hard": 0,
+    "evals": 248888,
+    "construct_evals": 94369,
+    "construct_objective": 386.3,
+    "calls": 160500,
+    "seconds": 20.03,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 36.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 145.8,
+     "S11_lunch": 0.0,
+     "S14_evening": 18.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 24.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      144506,
+      36256,
+      165,
+      223.99999999999991
+     ],
+     "own_2_events": [
+      9687,
+      126,
+      5,
+      12.700000000000001
+     ]
+    },
+    "late_accept": 0.2492,
+    "error": null
+   },
+   "2025-2|200001": {
+    "objective": 353.2,
+    "hard": 0,
+    "evals": 247719,
+    "construct_evals": 94369,
+    "construct_objective": 379.0,
+    "calls": 159500,
+    "seconds": 20.02,
+    "exc": 0,
+    "invalid": 0,
+    "breakdown": {
+     "S1_room_rank": 46.0,
+     "S2_over_seats": 10.0,
+     "S3_time_preference": 141.4,
+     "S11_lunch": 0.0,
+     "S14_evening": 24.0,
+     "S15_learned_unavailable": 60.0,
+     "S5_S8_day_over8": 0.0,
+     "S12_runs_of_5": 10.0,
+     "S8_group_gaps": 22.0,
+     "S13_no_free_day": 40.0,
+     "S16_lecture_before_lab": 0.0
+    },
+    "op_stats": {
+     "own_1_event": [
+      143611,
+      36716,
+      153,
+      192.90000000000012
+     ],
+     "own_2_events": [
+      9419,
+      112,
+      1,
+      4.0
+     ]
+    },
+    "late_accept": 0.2506,
+    "error": null
+   }
+  },
+  "prompt": "\nYou design heuristic components for simulated annealing (SA) on a university course timetabling problem.\nEvents (teaching blocks) must each get one option = (day, start period, room). The objective (minimise) is\n1000 x hard violations + weighted soft costs. Hard: clashes of a room, an instructor or a student group, more\nthan 11 periods a day, two sessions of one section on the same day. Soft: room preference, seats, time\npreference of instructors, lunch period, evening periods, days over 8 periods, runs of 5+ periods, idle gaps\nin a group's day, instructors without a free day, a section's lab session (LAB room) before its lecture session\n(Lecture room).\n\nWrite the Python function select_move (in one code block).\n\n* select_move(st, rng, ctx) returns a move: a list of (k, o) pairs, meaning \"put event k at\n  option o\" (one pair = a single move, two pairs = a swap or chain), or None to skip. SA does the acceptance;\n  your function only proposes. It is called many thousands of times per second, so it must be fast (avoid\n  loops over all events on every call; sample instead). Keep every option reachable: SA needs to explore,\n  and a move restricted to \"good-looking\" options gets stuck in a local optimum. The whole run has a fixed\n  CPU time: slower code means fewer moves tried, so speed matters as much as quality; every peek or\n  event_cost call inside select_move takes about as long as a move SA tries.\n\nRead-only state you may use (all indices are ints):\n  st.free            list of movable event indices k\n  st.place[k]        current option index of event k (None while not placed)\n  st.opts[k][o]      (day 0-4, start period 1-13, room index) of option o of event k\n  st.ocost[k][o]     placement cost of option o for event k (room rank, seats, time preference, ...);\n                     st.ocost[k] is a plain list (no numpy methods: use sum(st.ocost[k]), not .sum())\n  st.opt_by_time[k]  dict (day, start) -> list of option indices of event k at that time (different rooms)\n  st.length[k]       number of periods of event k\n  st.ev_i[k]         instructor indices of event k;  st.ev_g[k]  student-group indices of event k\n  st.oi[i][d][t]     how many events instructor i has at day d, period t (t = 1..13); st.og[g][d][t] for\n                     groups; st.orr[r][d][t] for rooms. A value > 1 means a clash.\n  st.hard, st.soft   current hard count and soft cost;  st.penalty = 1000*hard + soft\n  st.pairs_of[k]     events that must not be on the same day as k\nHelper:\n  peek(st, moves)    the change in penalty if `moves` were applied (state unchanged). It costs about as much\n                     time as a move SA tries, so look ahead only if it pays for that time.\n  event_cost(st, k)  how much penalty event k causes where it is now (placement cost plus its share of\n                     clashes, gaps, days over 8 periods, ...): the drop in penalty if it were taken out.\n                     EXPENSIVE: each call costs about as much time as a move SA tries.\n                     Never call event_cost or peek for many events on every select_move call (a loop over\n                     st.free calling event_cost spends ~150 evaluations per move and ruins the search).\n                     For a free, cheap signal use st.ocost[k][st.place[k]] (placement cost of event k now).\nrng is a random.Random; ctx is a dict with 'progress' (0..1 of the budget), 'T' (temperature) and 'best'\n(best penalty so far).\nThe modules math, random, itertools, collections, heapq, bisect, functools are already available (no import\nneeded). No other imports, no file, network or I/O. Never modify st: treat it as read-only.\n\nWhere the baseline's remaining soft cost comes from (mean per run): S3_time_preference 117.9, S1_room_rank 48.8, S2_over_seats 39.6, S15_learned_unavailable 24.4, S14_evening 13.1, S13_no_free_day 8.8, S8_group_gaps 8.1, S12_runs_of_5 2.5, S11_lunch 1.2. The biggest parts are where improvement is possible.\n\nFitness = mean over 16 runs (several timetabling instances and seeds) of (objective with your heuristic) / (objective with the baseline below, same instance, seed and CPU time); lower is better, 1.0 = as good as the baseline. Every heuristic starts from the same greedy initial timetable, then simulated annealing runs with its select_move. The baseline's select_move:\n```python\ndef select_move(st, rng, ctx):\n    P_MOVE = 0.5\n    P_ROOM = 0.2\n    k = rng.choice(st.free)\n    r = rng.random()\n    if r < P_MOVE:\n        return [(k, rng.randrange(len(st.opts[k])))]\n    if r < P_MOVE + P_ROOM:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k][(d, p)]\n        return [(k, rng.choice(same))] if len(same) > 1 else None\n    k2 = rng.choice(st.free)\n    if k2 == k or st.length[k2] != st.length[k]:\n        return None\n    d1, p1, r1 = st.opts[k][st.place[k]]\n    d2, p2, r2 = st.opts[k2][st.place[k2]]\n    a = st.opt_by_time[k].get((d2, p2))\n    b = st.opt_by_time[k2].get((d1, p1))\n    if not a or not b:\n        return None\n    oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n    ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n    return [(k, oa), (k2, ob)]\n```\n\nDesign a new heuristic that should beat the baseline.",
+  "reply": "{Propose event relocations and room changes using a temperature-weighted softmax over placement costs to exploit the dominant time-preference and room-rank soft costs, with occasional swaps and random restarts to preserve global exploration.}\n```python\nimport math\n\ndef select_move(st, rng, ctx):\n    T = max(ctx.get('T', 1.0), 1e-6)\n    progress = ctx.get('progress', 0.0)\n    \n    k = rng.choice(st.free)\n    n_opts = len(st.opts[k])\n    if n_opts == 0:\n        return None\n    \n    r = rng.random()\n    \n    # 1. Room change (20% probability) - cheap, keeps time, targets room rank/seats\n    if r < 0.20:\n        d, p, _ = st.opts[k][st.place[k]]\n        same = st.opt_by_time[k].get((d, p), [])\n        if len(same) > 1:\n            # Softmax selection over room costs within same time slot\n            costs = [st.ocost[k][o] for o in same]\n            min_c = min(costs)\n            # Scale T for local room preference\n            local_T = max(T / 2.0, 1e-6)\n            weights = [math.exp(-(c - min_c) / local_T) for c in costs]\n            s = sum(weights)\n            if s > 0:\n                u = rng.random() * s\n                cum = 0.0\n                for i, w in enumerate(weights):\n                    cum += w\n                    if u <= cum:\n                        return [(k, same[i])]\n        return None\n\n    # 2. Swap (10% probability) - targets hard clashes and instructor/group conflicts\n    if r < 0.30:\n        # Bias towards swapping events with high current cost\n        k2 = rng.choice(st.free)\n        if k2 == k or st.length[k2] != st.length[k]:\n            return None\n        d1, p1, r1 = st.opts[k][st.place[k]]\n        d2, p2, r2 = st.opts[k2][st.place[k2]]\n        a = st.opt_by_time[k].get((d2, p2))\n        b = st.opt_by_time[k2].get((d1, p1))\n        if not a or not b:\n            return None\n        oa = next((o for o in a if st.opts[k][o][2] == r2), rng.choice(a))\n        ob = next((o for o in b if st.opts[k2][o][2] == r1), rng.choice(b))\n        return [(k, oa), (k2, ob)]\n\n    # 3. Relocation (70% probability) - main driver for time preference and soft costs\n    # Softmax selection over all options, biased by T\n    # For speed, we avoid a full loop if possible, but n_opts is typically small (< 50)\n    costs = st.ocost[k]\n    min_c = min(costs) if costs else 0\n    \n    # As progress increases, we want to be more greedy (lower effective T)\n    # But SA handles acceptance, so proposal should remain diverse.\n    # However, using T in proposal helps escape deep local minima in early stages.\n    effective_T = T * (1.0 - 0.5 * progress)\n    effective_T = max(effective_T, 1e-6)\n    \n    weights = [math.exp(-(c - min_c) / effective_T) for c in costs]\n    s = sum(weights)\n    if s <= 0:\n        return [(k, rng.randrange(n_opts))]\n    \n    u = rng.random() * s\n    cum = 0.0\n    for i, w in enumerate(weights):\n        cum += w\n        if u <= cum:\n            return [(k, i)]\n            \n    # Fallback\n    return [(k, rng.randrange(n_opts))]\n```"
+ }
+]

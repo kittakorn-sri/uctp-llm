@@ -1,0 +1,78 @@
+{
+ "tag": "ops_q25_s0",
+ "backend": "ollama",
+ "model": "qwen2.5-coder:32b",
+ "think": false,
+ "temperature": 0.8,
+ "pop": 6,
+ "gens": 6,
+ "n_seeds": 2,
+ "val_seeds": 8,
+ "val_top": 4,
+ "components": "move,ops",
+ "time": 20.0,
+ "jobs": 24,
+ "seed": 0,
+ "repair": true,
+ "baseline_file": "heuristics/baselines/kempe_ops.py",
+ "train": [
+  "2022-1..2025-2"
+ ],
+ "val": [
+  "2020-1..2021-2"
+ ],
+ "components_list": [
+  "move",
+  "ops"
+ ],
+ "train_terms": [
+  "2022-1",
+  "2022-2",
+  "2023-1",
+  "2023-2",
+  "2024-1",
+  "2024-2",
+  "2025-1",
+  "2025-2"
+ ],
+ "val_terms": [
+  "2020-1",
+  "2020-2",
+  "2021-1",
+  "2021-2"
+ ],
+ "best_id": 70,
+ "best_train_fitness": 0.984,
+ "best_val_fitness": 0.9858,
+ "candidates": 82,
+ "llm_calls": 107,
+ "llm_retries": 3,
+ "llm_minutes": 52.7,
+ "llm_tokens": 69696,
+ "model_info": {
+  "model": "qwen2.5-coder:32b",
+  "found": true,
+  "digest": "b92d6a0bd47ee79114298de0177bf920c05a706d12633950b3936778492bef41",
+  "size_bytes": 19851349898,
+  "modified": "2026-12-09T06:04:01.69958974Z",
+  "family": "qwen2",
+  "parameter_size": "32.8B",
+  "quantization": "Q4_K_M"
+ },
+ "env": {
+  "date": "2026-12-15T06:30:48",
+  "host": "bd29ac1a3247",
+  "python": "3.12.16",
+  "packages": {
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "ortools": "9.15.6755",
+   "llm4ad": "1.20.0"
+  },
+  "cpu_count": 48,
+  "git_commit": "5441ec3",
+  "git_dirty": false,
+  "data_dir": "/home/jovyan/work/uctp-llm/data/processed"
+ },
+ "minutes": 75.7
+}

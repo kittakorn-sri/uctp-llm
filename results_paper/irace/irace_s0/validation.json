@@ -1,0 +1,68 @@
+{
+ "terms": [
+  "2020-1",
+  "2020-2",
+  "2021-1",
+  "2021-2"
+ ],
+ "seeds": [
+  900,
+  901,
+  902,
+  903,
+  904,
+  905,
+  906,
+  907
+ ],
+ "results": [
+  {
+   "id": 54,
+   "kempe": 0.8141,
+   "cheaper": 0.4325,
+   "relocate": 0.1055,
+   "room": 0.6258,
+   "swap": 0.02,
+   "k": 12,
+   "val_fitness": 0.9717,
+   "error": null,
+   "code": "# components: move,ops\n# fixed operator mix (kempe 0.407, cheaper 0.216, relocate 0.053, room 0.313, swap 0.010; cheaper samples 12)\n# irace seed 0, configuration 54\ndef select_move(st, rng, ctx):\n    r = rng.random()\n    if r < 0.407478:\n        return op_kempe(st, rng)\n    if r < 0.623955:\n        return op_cheaper(st, rng, samples=12)\n    if r < 0.676761:\n        return op_relocate(st, rng)\n    if r < 0.989989:\n        return op_room(st, rng)\n    return op_swap(st, rng)\n"
+  },
+  {
+   "id": 159,
+   "kempe": 0.6034,
+   "cheaper": 0.4384,
+   "relocate": 0.1415,
+   "room": 0.527,
+   "swap": 0.2162,
+   "k": 19,
+   "val_fitness": 0.959,
+   "error": null,
+   "code": "# components: move,ops\n# fixed operator mix (kempe 0.313, cheaper 0.228, relocate 0.073, room 0.274, swap 0.112; cheaper samples 19)\n# irace seed 0, configuration 159\ndef select_move(st, rng, ctx):\n    r = rng.random()\n    if r < 0.31321:\n        return op_kempe(st, rng)\n    if r < 0.540773:\n        return op_cheaper(st, rng, samples=19)\n    if r < 0.614223:\n        return op_relocate(st, rng)\n    if r < 0.887776:\n        return op_room(st, rng)\n    return op_swap(st, rng)\n"
+  },
+  {
+   "id": 173,
+   "kempe": 0.607,
+   "cheaper": 0.4227,
+   "relocate": 0.0787,
+   "room": 0.5107,
+   "swap": 0.1701,
+   "k": 22,
+   "val_fitness": 0.9536,
+   "error": null,
+   "code": "# components: move,ops\n# fixed operator mix (kempe 0.339, cheaper 0.236, relocate 0.044, room 0.285, swap 0.095; cheaper samples 22)\n# irace seed 0, configuration 173\ndef select_move(st, rng, ctx):\n    r = rng.random()\n    if r < 0.339258:\n        return op_kempe(st, rng)\n    if r < 0.575509:\n        return op_cheaper(st, rng, samples=22)\n    if r < 0.619495:\n        return op_relocate(st, rng)\n    if r < 0.90493:\n        return op_room(st, rng)\n    return op_swap(st, rng)\n"
+  },
+  {
+   "id": 174,
+   "kempe": 0.6071,
+   "cheaper": 0.4782,
+   "relocate": 0.0116,
+   "room": 0.5862,
+   "swap": 0.2276,
+   "k": 15,
+   "val_fitness": 0.9583,
+   "error": null,
+   "code": "# components: move,ops\n# fixed operator mix (kempe 0.318, cheaper 0.250, relocate 0.006, room 0.307, swap 0.119; cheaper samples 15)\n# irace seed 0, configuration 174\ndef select_move(st, rng, ctx):\n    r = rng.random()\n    if r < 0.317737:\n        return op_kempe(st, rng)\n    if r < 0.568012:\n        return op_cheaper(st, rng, samples=15)\n    if r < 0.574083:\n        return op_relocate(st, rng)\n    if r < 0.880881:\n        return op_room(st, rng)\n    return op_swap(st, rng)\n"
+  }
+ ]
+}
