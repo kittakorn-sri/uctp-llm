@@ -11,7 +11,7 @@ authors:
 repository-code: "https://github.com/kittakorn-sri/uctp-llm"
 license: MIT
 version: "1.0.0"
-date-released: "2026-12-11"
+date-released: "2026-12-17"
 keywords:
   - university course timetabling
   - large language models

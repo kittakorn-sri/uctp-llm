@@ -82,6 +82,12 @@ preferred times, unavailability) are learned only from the six terms before the 
 
 If you use the data, please cite the dataset (DOI on the Zenodo record) and the accompanying paper.
 
+## Known issue: instructor codes
+
+Codes I055/I065 and I053/I056 may each denote one instructor whose name was spelled in two ways in
+the source timetables. The two codes of a pair never occur in the same term, so no instance (term)
+is affected; merge them for analyses across terms.
+
 ## Licence
 
 Creative Commons Attribution 4.0 International (CC BY 4.0).
