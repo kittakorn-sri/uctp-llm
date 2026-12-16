@@ -1,0 +1,40 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Heuristic & 20 s & 60 s & 240 s & older terms, 60 s \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Human designs}} \\
+\quad Plain SA & 1.053$^{*}$ & 1.080$^{*}$ & 1.057$^{*}$ & 1.033$^{*}$ \\
+\quad Plain SA (A/A copy) & 1.055$^{*}$ & 1.073$^{*}$ & 1.051$^{*}$ & 1.036$^{*}$ \\
+\quad Kempe + cost move & 0.992 & 0.990 & 1.000 & 0.997 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Ablation controls: plain SA with best-of-$k$ relocation}} \\
+\quad Best-of-2 & 1.032$^{*}$ & 1.053$^{*}$ & 1.046$^{*}$ & 1.023$^{*}$ \\
+\quad Best-of-4 & 1.007 & 1.041$^{*}$ & 1.037$^{*}$ & 1.013 \\
+\quad Best-of-10 & 1.007 & 1.030$^{*}$ & 1.027$^{*}$ & 1.006 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{LLM, free code}} \\
+\quad EoH, seed 0 & 1.023 & 1.055$^{*}$ & 1.057$^{*}$ & 1.017$^{*}$ \\
+\quad EoH, seed 1 & 0.997 & 1.009 & 1.023$^{*}$ & 1.000 \\
+\quad EoH, seed 2 & 1.009 & 1.032$^{*}$ & 1.041$^{*}$ & 1.006 \\
+\quad ReEvo & 1.025$^{*}$ & 1.049$^{*}$ & 1.043$^{*}$ & 1.006 \\
+\quad (1+1)-EPS & 1.088$^{*}$ & 1.097$^{*}$ & 1.090$^{*}$ & 1.049$^{*}$ \\
+\quad MCTS-AHD & 1.080$^{*}$ & 1.090$^{*}$ & 1.170$^{*}$ (59 f) & 1.033$^{*}$ \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{LLM, free code, thinking on}} \\
+\quad ReEvo & 1.065$^{*}$ & 1.081$^{*}$ & 1.069$^{*}$ & 1.039$^{*}$ \\
+\quad (1+1)-EPS & 1.087$^{*}$ & 1.093$^{*}$ & 1.064$^{*}$ & 1.056$^{*}$ \\
+\quad MCTS-AHD & 1.066$^{*}$ & 1.078$^{*}$ & 1.078$^{*}$ & 1.037$^{*}$ \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{LLM, operator library}} \\
+\quad EoH, qwen3.8, seed 0 & 0.991 & 1.002 & 1.007 & 1.000 \\
+\quad EoH, qwen3.8, seed 1 & 0.974$^{*}$ & 1.004 & 1.004 & 1.001 \\
+\quad EoH, qwen3.8, seed 2 & 0.987 & 1.007 & 1.009 & 1.004 \\
+\quad EoH, Qwen2.5-Coder & 0.996 & 1.005 & 1.005 & 1.000 \\
+\quad EoH, gpt-oss & 0.998 & 1.006 & 1.002 & 0.997 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{irace, operator library (no LLM)}} \\
+\quad Seed 0 & 0.982 & 0.996 & 0.998 & 1.002 \\
+\quad Seed 1 & 0.988 & 1.001 & 0.998 & 1.004 \\
+\quad Seed 2 & 1.002 & 1.010 & 0.996 & 1.006 \\
+\bottomrule
+\end{tabular}

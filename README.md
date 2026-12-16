@@ -69,7 +69,7 @@ The protocol is set in one place, `uctp/config.py`: training terms 2022-1 ... 20
 2021-2, test 2026-1 and 2026-2, older test terms 2017-1 ... 2019-2 (the scripts refuse overlapping sets), 20 CPU
 seconds per run during design, and the test seeds. Every budget is CPU time, construction included.
 
-All experiments of the paper, in order (about two days on a 48-core machine with one GPU):
+All experiments of the paper, in order (about two days on a 24-core (48-thread) machine with one GPU):
 
 ```bash
 SMOKE=1 bash experiments/run_all.sh          # pipeline test first: no LLM, tiny budgets, results_smoke/
