@@ -23,7 +23,7 @@ import pandas as pd
 from scipy import stats
 
 REF = "kempe_sa"
-BUDGETS = [("test20", "20 s"), ("test60", "60 s"), ("test240", "240 s"), ("old60", "older terms, 60 s")]
+BUDGETS = [("test20", "20 s"), ("test60", "60 s"), ("test240", "240 s"), ("old60", "Older terms, 60 s")]
 GROUPS = {  # display order and group of every heuristic name that evaluate.py gives
     "baseline": "human", "baseline_AA": "human", "kempe_sa": "human", "kempe_costmove": "human",
     "human_best2": "ablation", "human_best4": "ablation", "human_best10": "ablation",
@@ -42,7 +42,7 @@ LABEL = {"baseline": "Plain SA", "baseline_AA": "Plain SA (A/A copy)", "kempe_sa
          "mcts_think_s0": "MCTS-AHD", "ops_q25_s0": "EoH, Qwen2.5-Coder", "ops_gpt_s0": "EoH, gpt-oss"}
 for k in range(3):
     LABEL[f"move_s{k}"] = f"EoH, seed {k}"
-    LABEL[f"ops_s{k}"] = f"EoH, qwen3.8, seed {k}"
+    LABEL[f"ops_s{k}"] = f"EoH, Qwen3.8, seed {k}"
     LABEL[f"irace_s{k}"] = f"Seed {k}"
 # header row shown above each block of rows in the table and the figure
 HEADER = {"human": "Human designs", "ablation": "Ablation controls: plain SA with best-of-k relocation",
@@ -56,6 +56,8 @@ POOLS = {"EoH free code (3 seeds)": [f"move_s{k}" for k in range(3)],
 PAIRS = [("EoH operators (3 seeds)", "irace (3 seeds)"), ("EoH free code (3 seeds)", "EoH operators (3 seeds)")]
 # pooled LLM setup against a single human heuristic other than the reference
 VS_HUMAN = [("EoH operators (3 seeds)", "kempe_costmove")]
+# extra rows for the supplementary tables only: outside Table 4, so not part of its Holm adjustment (p_holm empty)
+SUPPLEMENT_ONLY = [("EoH free code (3 seeds)", "human_best4")]
 
 
 def perm_p(d, n=20000, seed=0):
@@ -143,6 +145,14 @@ def table_pools(P):
     T = pd.DataFrame(rows)
     if len(T):
         T["p_holm"] = holm(T.p)
+    extra = []
+    for a, h in SUPPLEMENT_ONLY:
+        if pools.get(a) is None or h not in P.columns:
+            continue
+        ok = pd.concat([pools[a], P[h]], axis=1).dropna()
+        extra.append(dict(comparison=f"{a} vs {LABEL[h]}", **ratio_stats(ok.iloc[:, 0].to_numpy(), ok.iloc[:, 1].to_numpy())))
+    if extra:
+        T = pd.concat([T, pd.DataFrame(extra)], ignore_index=True)
     return T
 
 
@@ -251,7 +261,15 @@ def forest(tables, out):
             if kind != "h" or h not in T.index:
                 continue
             r = T.loc[h]
-            ax.errorbar(r.ratio, yi, xerr=[[r.ratio - r.lo], [r.hi - r.ratio]], fmt="o", ms=3, color="black", lw=0.8, zorder=3)
+            # colour and marker by the test against Kempe SA (Holm-adjusted p < 0.05)
+            if r.p_holm < 0.05 and r.ratio < 1:
+                c, m, fc = "#1f5fa8", "o", "#1f5fa8"        # significantly better: blue filled circle
+            elif r.p_holm < 0.05:
+                c, m, fc = "#c05a00", "s", "#c05a00"        # significantly worse: orange filled square
+            else:
+                c, m, fc = "#7a7a7a", "o", "white"          # not significant: grey open circle
+            ax.errorbar(r.ratio, yi, xerr=[[r.ratio - r.lo], [r.hi - r.ratio]], fmt=m, ms=3.2, color=c,
+                        mfc=fc, mec=c, mew=0.8, lw=0.8, zorder=3)
         ax.set_title(dict(BUDGETS)[t], fontsize=8, loc="left")
         ax.tick_params(labelsize=7)
         ax.tick_params(axis="y", length=0)
@@ -265,7 +283,14 @@ def forest(tables, out):
     axes[0].set_xticks([0.95, 1.05, 1.15], minor=True)
     axes[0].set_yticks(y)
     axes[0].set_yticklabels([LABEL.get(v, v) if k == "h" else "" for k, v in rows], fontsize=7)
-    fig.tight_layout(w_pad=0.6)
+    from matplotlib.lines import Line2D
+    keys = [Line2D([], [], ls="none", marker="o", ms=4, color="#1f5fa8", label="better than Kempe SA"),
+            Line2D([], [], ls="none", marker="s", ms=4, color="#c05a00", label="worse than Kempe SA"),
+            Line2D([], [], ls="none", marker="o", ms=4, color="#7a7a7a", mfc="white", mew=0.8,
+                   label="no significant difference")]
+    fig.legend(handles=keys, loc="lower center", ncol=3, frameon=False, fontsize=7, handletextpad=0.3,
+               columnspacing=1.5, bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(w_pad=0.6, rect=(0, 0.035, 1, 1))
     # headers: bold, left-aligned with the row labels, in their own row (it holds no data)
     fig.canvas.draw()
     inv = fig.transFigure.inverted()
